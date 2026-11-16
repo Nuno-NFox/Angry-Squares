@@ -1,0 +1,16 @@
+WIDTH, HEIGHT = 900, 500
+GROUND_Y = 440
+GRAVITY = 900  # pixels / s^2
+FPS = 60
+
+SKY = (170, 215, 245)
+GRASS = (90, 150, 70)
+WOOD = (120, 80, 40)
+BLUE = (60, 90, 220)
+BLACK = (0, 0, 0)
+TEXT = (20, 20, 20)
+
+MAX_PULL = 120
+MIN_PULL = 15       
+POWER_FACTOR = 9   
+GRAB_RADIUS = 40
