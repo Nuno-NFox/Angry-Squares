@@ -5,7 +5,7 @@ from projectile import Projectile
 from states import AimingState, PullingState, FlyingState
 from settings import (GRAVITY, GROUND_Y, WOOD, BLUE, BLACK,
                       MAX_PULL, MIN_PULL, POWER_FACTOR, GRAB_RADIUS)
-
+# import dis
 
 class Slingshot(Subject):
     def __init__(self, x, y):
@@ -16,6 +16,8 @@ class Slingshot(Subject):
         self.projectile = None
         self.state = None
         self.change_state(AimingState())
+
+        # dis.dis(self.change_state)  # Debug: show bytecode of change_state method
 
     # --- FSM ---
     def change_state(self, new_state):

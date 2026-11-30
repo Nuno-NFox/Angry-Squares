@@ -1,5 +1,5 @@
 import pygame
-from settings import WIDTH, HEIGHT, GROUND_Y, FPS, SKY, GRASS, MAX_SHOTS
+from settings import WIDTH, HEIGHT, GROUND_Y, MOUNT_X, MOUNT_Y, FPS, SKY, GRASS, MAX_SHOTS
 from observer import Observer
 from slingshot import Slingshot
 from level import create_level
@@ -21,6 +21,7 @@ class Game(Observer):
         self.mid_font = pygame.font.SysFont(None, 36)
         self.big_font = pygame.font.SysFont(None, 80)
 
+        self.slingshot = Slingshot(120, MOUNT_Y)
         self.input = InputHandler()
         self.running = True
         self.state = None
@@ -36,7 +37,7 @@ class Game(Observer):
 
     # --- (re)comecar um nivel ---
     def new_game(self):
-        self.slingshot = Slingshot(120, GROUND_Y)
+        self.slingshot = Slingshot(120, MOUNT_Y)
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
@@ -54,6 +55,7 @@ class Game(Observer):
     def draw_scene(self):
         self.screen.fill(SKY)
         pygame.draw.rect(self.screen, GRASS, (0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y))
+        pygame.draw.rect(self.screen, GRASS, (0, MOUNT_Y, MOUNT_X, 100))
         for obstacle in self.obstacles:
             obstacle.draw(self.screen)
         for enemy in self.enemies:
@@ -85,4 +87,7 @@ class Game(Observer):
             self.state.update(self, dt)
             self.state.draw(self)
             pygame.display.flip()
+            # for obstacle in self.obstacles:
+            #     if self.slingshot.projectile and obstacle.collision.check_collision(self.slingshot.projectile.collision):
+            #         self.slingshot.projectile.landed = True
         pygame.quit()

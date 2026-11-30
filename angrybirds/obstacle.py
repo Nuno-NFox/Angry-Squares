@@ -1,7 +1,8 @@
 """FLYWEIGHT (outra vez): o material (cor) e partilhado por muitos obstaculos.
 Cada Obstacle guarda so a sua posicao e tamanho."""
 import pygame
-from settings import BLACK
+import collision
+from settings import BLACK, GRASS
 
 
 class Material:
@@ -31,8 +32,16 @@ class Obstacle:
         self.x, self.y = x, y
         self.w, self.h = w, h
         self.material = material  # referencia partilhada
+        self.collision = collision.Collision(x, y, w, h)
+
+    # def update(self, x, y, w, h):
+    #     self.x, self.y = x, y
+    #     self.w, self.h = w, h
+    #     self.collision.update(x, y, w, h)
+
 
     def draw(self, screen):
         rect = (int(self.x), int(self.y), int(self.w), int(self.h))
         pygame.draw.rect(screen, self.material.color, rect)
         pygame.draw.rect(screen, BLACK, rect, 2)
+        pygame.draw.rect(screen, (255, 0, 0), self.collision.rect, 1)  # DEBUG
