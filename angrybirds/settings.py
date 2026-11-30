@@ -10,7 +10,10 @@ BLUE = (60, 90, 220)
 BLACK = (0, 0, 0)
 TEXT = (20, 20, 20)
 
-MAX_PULL = 120
-MIN_PULL = 15       
-POWER_FACTOR = 9   
-GRAB_RADIUS = 40
+MAX_PULL = 120      # distancia maxima (px) que se pode puxar o quadrado
+MIN_PULL = 15       # puxar menos do que isto cancela o tiro
+POWER_FACTOR = 7    # velocidade = distancia puxada * este fator
+GRAB_RADIUS = 40    # raio (px) em volta do quadrado onde se pode agarrar
+
+# --- regras do jogo ---
+MAX_SHOTS = 5       # tiros por nivel

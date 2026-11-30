@@ -67,6 +67,11 @@ class Slingshot(Subject):
         self._launch()
         return True
 
+    def cancel_pull(self):
+        """Cancela um puxao em curso (por exemplo ao pausar o jogo)."""
+        if self.state.pulling:
+            self.change_state(AimingState())
+
     def _launch(self):
         vx, vy = self.launch_velocity()
         px, py = self.pull_pos

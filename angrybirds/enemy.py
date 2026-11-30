@@ -1,6 +1,7 @@
-import random
+"""FLYWEIGHT: o que e partilhado (raio, cor) fica no EnemyType;
+cada Enemy so guarda a sua posicao."""
 import pygame
-from settings import GROUND_Y, BLACK
+from settings import BLACK
 
 
 class EnemyType:
@@ -28,19 +29,9 @@ class Enemy:
     def __init__(self, x, y, enemy_type):
         self.x = x
         self.y = y
-        self.type = enemy_type  
+        self.type = enemy_type  # referencia partilhada
 
     def draw(self, screen):
         pos = (int(self.x), int(self.y))
         pygame.draw.circle(screen, self.type.color, pos, self.type.radius)
         pygame.draw.circle(screen, BLACK, pos, self.type.radius, 2)
-
-
-def create_enemies(amount=3):
-    enemies = []
-    for _ in range(amount):
-        enemy_type = EnemyTypeFactory.get(random.choice(["small", "medium", "big"]))
-        x = random.randint(550, 850)
-        y = GROUND_Y - enemy_type.radius
-        enemies.append(Enemy(x, y, enemy_type))
-    return enemies
