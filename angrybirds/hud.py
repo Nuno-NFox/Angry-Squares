@@ -16,7 +16,7 @@ class HUD(Observer):
         elif event == "STATE_CHANGED":
             self.state_name = data
 
-    def draw(self, screen, slingshot, shots_left):
+    def draw(self, screen, slingshot, shots_left, score):
         if slingshot.pull_distance() > 0:
             force = f"{int(slingshot.pull_distance() / MAX_PULL * 100)}%"
             angle = f"{int(slingshot.angle())}"
@@ -26,7 +26,7 @@ class HUD(Observer):
         lines = [
             f"Forca: {force}   Angulo: {angle}",
             f"Tiros restantes: {shots_left}/{MAX_SHOTS}   Estado: {self.state_name}",
-            f"Distancia do ultimo tiro: {dist}",
+            f"Pontos: {score}   Distancia do ultimo tiro: {dist}",
             "ESC: pausa | R: reiniciar nivel",
         ]
         for i, text in enumerate(lines):

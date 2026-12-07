@@ -1,6 +1,6 @@
-"""Gera o nivel: obstaculos que bloqueiam a mira + abrigos a proteger os inimigos."""
+"""Gera o nivel: monte da fisga + obstaculos que bloqueiam a mira + abrigos."""
 import random
-from settings import GROUND_Y
+from settings import GROUND_Y, MOUNT_X, MOUNT_Y
 from enemy import Enemy, EnemyTypeFactory
 from obstacle import Obstacle, MaterialFactory
 
@@ -18,6 +18,11 @@ BLOCKER_BASES = [310, 375, 440]
 
 def random_material():
     return MaterialFactory.get(random.choice(["wood", "stone", "ice"]))
+
+
+def build_mound():
+    """O monte onde esta a fisga e um obstaculo como os outros."""
+    return Obstacle(0, MOUNT_Y, MOUNT_X, GROUND_Y - MOUNT_Y, MaterialFactory.get("grass"))
 
 
 def build_blockers():
@@ -62,7 +67,7 @@ def build_shelter(cx, enemy_type):
 
 def create_level():
     enemies = []
-    obstacles = build_blockers()
+    obstacles = [build_mound()] + build_blockers()
     for i in range(NUM_SHELTERS):
         cx = SHELTER_START + SLOT_WIDTH * i + SLOT_WIDTH // 2
         enemy_type = EnemyTypeFactory.get(random.choice(["small", "medium", "big"]))

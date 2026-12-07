@@ -1,16 +1,17 @@
 import pygame
-from settings import WIDTH, HEIGHT, GROUND_Y, MOUNT_X, MOUNT_Y, FPS, SKY, GRASS, MAX_SHOTS
+from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, SKY, GRASS,
+                      MAX_SHOTS, ENEMY_POINTS, SETTLE_TIMEOUT)
 from observer import Observer
 from slingshot import Slingshot
 from level import create_level
+from physics import World
 from input_handler import InputHandler
 from hud import HUD
-from game_states import MenuState, GameOverState
+from game_states import MenuState, GameOverState, VictoryState
 
 
 class Game(Observer):
-    """Liga tudo. E tambem um Observer da fisga: conta os tiros e
-    manda para GameOver quando o ultimo tiro aterra."""
+    """Liga tudo. E tambem um Observer da fisga: conta os tiros."""
 
     def __init__(self):
         pygame.init()
@@ -21,7 +22,6 @@ class Game(Observer):
         self.mid_font = pygame.font.SysFont(None, 36)
         self.big_font = pygame.font.SysFont(None, 80)
 
-        self.slingshot = Slingshot(120, MOUNT_Y)
         self.input = InputHandler()
         self.running = True
         self.state = None
@@ -42,26 +42,66 @@ class Game(Observer):
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
         self.shots_left = MAX_SHOTS
+        self.score = 0
         self.enemies, self.obstacles = create_level()
+        self.physics = World(self.obstacles, self.enemies)
+        self.settle_timer = 0.0
 
     # --- Observer ---
     def on_notify(self, event, data=None):
         if event == "SHOT_FIRED":
             self.shots_left -= 1
-        elif event == "SHOT_LANDED" and self.shots_left == 0:
+
+    # --- inimigos ---
+    def kill_enemy(self, enemy):
+        if enemy in self.enemies:
+            self.enemies.remove(enemy)
+            self.score += ENEMY_POINTS
+
+    # --- colisoes do quadrado ---
+    def check_collisions(self):
+        proj = self.slingshot.projectile
+        if proj is None or proj.landed:
+            return
+        # inimigos: morrem e o quadrado continua
+        for enemy in [e for e in self.enemies if e.collides_with(proj.collision)]:
+            self.kill_enemy(enemy)
+        # obstaculos: a fisica decide (partir, empurrar ou parar o quadrado)
+        for obstacle in self.obstacles:
+            if proj.collision.check_collision(obstacle.collision):
+                self.physics.hit_by_projectile(obstacle, proj)
+                break
+
+    # --- fisica dos obstaculos ---
+    def update_physics(self, dt):
+        for enemy in self.physics.step(dt):   # inimigos esmagados
+            self.kill_enemy(enemy)
+
+    # --- fim de nivel ---
+    def check_end(self, dt):
+        """So decide quando o quadrado ja parou e os obstaculos assentaram
+        (ou passou o tempo limite), para dar tempo aos desabamentos."""
+        if self.slingshot.projectile is not None:
+            self.settle_timer = 0.0
+            return
+        if self.physics.is_moving() and self.settle_timer < SETTLE_TIMEOUT:
+            self.settle_timer += dt
+            return
+        if not self.enemies:
+            self.change_state(VictoryState())
+        elif self.shots_left == 0:
             self.change_state(GameOverState())
 
     # --- desenho ---
     def draw_scene(self):
         self.screen.fill(SKY)
         pygame.draw.rect(self.screen, GRASS, (0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y))
-        pygame.draw.rect(self.screen, GRASS, (0, MOUNT_Y, MOUNT_X, 100))
-        for obstacle in self.obstacles:
+        for obstacle in self.obstacles:   # inclui o monte da fisga
             obstacle.draw(self.screen)
         for enemy in self.enemies:
             enemy.draw(self.screen)
         self.slingshot.draw(self.screen)
-        self.hud.draw(self.screen, self.slingshot, self.shots_left)
+        self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score)
 
     def draw_text(self, text, font, y, color=(255, 255, 255)):
         surface = font.render(text, True, color)
@@ -78,7 +118,8 @@ class Game(Observer):
     # --- ciclo principal ---
     def run(self):
         while self.running:
-            dt = self.clock.tick(FPS) / 1000
+            # limita o dt: se a janela for arrastada o salto nao atravessa obstaculos
+            dt = min(self.clock.tick(FPS) / 1000, 1 / 30)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
@@ -87,7 +128,4 @@ class Game(Observer):
             self.state.update(self, dt)
             self.state.draw(self)
             pygame.display.flip()
-            # for obstacle in self.obstacles:
-            #     if self.slingshot.projectile and obstacle.collision.check_collision(self.slingshot.projectile.collision):
-            #         self.slingshot.projectile.landed = True
         pygame.quit()

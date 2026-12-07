@@ -19,3 +19,18 @@ GRAB_RADIUS = 40    # raio (px) em volta do quadrado onde se pode agarrar
 
 # --- regras do jogo ---
 MAX_SHOTS = 5       # tiros por nivel
+ENEMY_POINTS = 100  # pontos por inimigo
+PHYSICS_STEPS = 3   # sub-passos por frame (evita atravessar obstaculos finos)
+
+DEBUG = True        # True: desenha os retangulos de colisao a vermelho
+
+# --- fisica dos obstaculos (tudo calculado por nos, sem colisoes do pygame) ---
+DAMAGE_FACTOR = 0.35        # dano = velocidade do quadrado * este fator
+PUSH_FACTOR = 0.4           # quanto o quadrado empurra o obstaculo que aguenta
+PROJECTILE_MASS = 10        # massa do quadrado (so conta para o empurrao)
+FRICTION = 400              # travagem de um obstaculo a deslizar (px/s^2)
+TIP_SPEED = 60              # velocidade com que um obstaculo escorrega de um apoio
+CRUSH_SPEED = 80            # velocidade minima de um obstaculo para esmagar um inimigo
+FALL_SAFE_SPEED = 150       # abaixo desta velocidade uma queda nao faz dano
+FALL_DAMAGE_FACTOR = 0.2    # dano da queda = (velocidade - segura) * este fator
+SETTLE_TIMEOUT = 4.0        # segundos maximos a esperar que tudo assente no fim

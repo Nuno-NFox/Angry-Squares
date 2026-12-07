@@ -3,7 +3,7 @@ import pygame
 from observer import Subject
 from projectile import Projectile
 from states import AimingState, PullingState, FlyingState
-from settings import (GRAVITY, GROUND_Y, WOOD, BLUE, BLACK,
+from settings import (GRAVITY, GROUND_Y, MOUNT_Y, WOOD, BLUE, BLACK,
                       MAX_PULL, MIN_PULL, POWER_FACTOR, GRAB_RADIUS)
 # import dis
 
@@ -50,7 +50,7 @@ class Slingshot(Subject):
             return False
         ax, ay = self.anchor
         px = min(pos[0], ax)                          # so se puxa para tras
-        py = min(pos[1], GROUND_Y - Projectile.SIZE // 2)  # nao entra no chao
+        py = min(pos[1], MOUNT_Y - Projectile.SIZE // 2)  # nao entra no monte
         dx, dy = px - ax, py - ay
         dist = math.hypot(dx, dy)
         if dist > MAX_PULL:                           # limite do elastico
