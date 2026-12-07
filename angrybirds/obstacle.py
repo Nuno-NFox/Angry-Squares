@@ -7,7 +7,8 @@ from settings import BLACK, GRASS, DEBUG
 
 
 class Material:
-    def __init__(self, color, max_hp, density, static=False):
+    def __init__(self, name, color, max_hp, density, static=False):
+        self.name = name          # "ice", "wood", "stone"... (os projeteis usam-no)
         self.color = color
         self.max_hp = max_hp      # resistencia
         self.density = density    # mais denso = mais pesado = mais dificil de empurrar
@@ -27,7 +28,7 @@ class MaterialFactory:
                 "stone": ((140, 140, 150),  400,   2.0,       False),
                 "grass": (GRASS, float("inf"),     1.0,       True),
             }[name]
-            cls._materials[name] = Material(*data)
+            cls._materials[name] = Material(name, *data)
         return cls._materials[name]
 
 

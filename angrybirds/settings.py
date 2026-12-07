@@ -18,7 +18,9 @@ POWER_FACTOR = 7    # velocidade = distancia puxada * este fator
 GRAB_RADIUS = 40    # raio (px) em volta do quadrado onde se pode agarrar
 
 # --- regras do jogo ---
-MAX_SHOTS = 5       # tiros por nivel
+# ordem dos quadrados em cada nivel: normal, heavy (pesado), boost (acelera), small (pequeno)
+SHOT_QUEUE = ["normal", "heavy", "boost", "small", "normal"]
+MAX_SHOTS = len(SHOT_QUEUE)   # tiros por nivel
 ENEMY_POINTS = 100  # pontos por inimigo
 PHYSICS_STEPS = 3   # sub-passos por frame (evita atravessar obstaculos finos)
 
@@ -34,3 +36,6 @@ CRUSH_SPEED = 80            # velocidade minima de um obstaculo para esmagar um 
 FALL_SAFE_SPEED = 150       # abaixo desta velocidade uma queda nao faz dano
 FALL_DAMAGE_FACTOR = 0.2    # dano da queda = (velocidade - segura) * este fator
 SETTLE_TIMEOUT = 4.0        # segundos maximos a esperar que tudo assente no fim
+POST_HEIGHT = 130
+
+BOOST_FACTOR = 1.8          # o quadrado 'boost' multiplica a velocidade por isto ao clicar

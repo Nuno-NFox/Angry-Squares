@@ -1,5 +1,7 @@
+import pygame
 from observer import Observer
-from settings import TEXT, MAX_PULL, MAX_SHOTS
+from projectile import ProjectileTypeFactory
+from settings import TEXT, BLACK, WIDTH, MAX_PULL, MAX_SHOTS
 
 
 class HUD(Observer):
@@ -16,7 +18,9 @@ class HUD(Observer):
         elif event == "STATE_CHANGED":
             self.state_name = data
 
-    def draw(self, screen, slingshot, shots_left, score):
+    def draw(self, screen, slingshot, shots_left, score, queue):
+        ptype = slingshot.projectile.type if slingshot.projectile else slingshot.loaded_type
+        label = ptype.label if ptype else "-"
         if slingshot.pull_distance() > 0:
             force = f"{int(slingshot.pull_distance() / MAX_PULL * 100)}%"
             angle = f"{int(slingshot.angle())}"
@@ -24,10 +28,22 @@ class HUD(Observer):
             force = angle = "-"
         dist = str(self.last_distance) if self.last_distance is not None else "-"
         lines = [
-            f"Forca: {force}   Angulo: {angle}",
+            f"Quadrado: {label}   Forca: {force}   Angulo: {angle}",
             f"Tiros restantes: {shots_left}/{MAX_SHOTS}   Estado: {self.state_name}",
             f"Pontos: {score}   Distancia do ultimo tiro: {dist}",
             "ESC: pausa | R: reiniciar nivel",
         ]
+        if ptype and ptype.hint:
+            lines.append(ptype.hint)
         for i, text in enumerate(lines):
             screen.blit(self.font.render(text, True, TEXT), (10, 10 + i * 24))
+
+        # fila dos quadrados que faltam (o da esquerda e o proximo)
+        x = WIDTH - 20 - 28 * len(queue)
+        for i, name in enumerate(queue):
+            t = ProjectileTypeFactory.get(name)
+            size = 22 if i == 0 else 16
+            rect = (x + i * 28, 40 - size, size, size)
+            pygame.draw.rect(screen, t.color, rect)
+            pygame.draw.rect(screen, BLACK, rect, 2)
+

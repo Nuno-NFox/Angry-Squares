@@ -1,17 +1,19 @@
 import pygame
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, SKY, GRASS,
-                      MAX_SHOTS, ENEMY_POINTS, SETTLE_TIMEOUT)
+                      SHOT_QUEUE, ENEMY_POINTS, SETTLE_TIMEOUT)
 from observer import Observer
 from slingshot import Slingshot
 from level import create_level
 from physics import World
+from projectile import ProjectileTypeFactory
 from input_handler import InputHandler
 from hud import HUD
 from game_states import MenuState, GameOverState, VictoryState
 
 
 class Game(Observer):
-    """Liga tudo. E tambem um Observer da fisga: conta os tiros."""
+    """Liga tudo. E tambem um Observer da fisga: quando um tiro sai,
+    gasta-o da fila e carrega o proximo tipo de quadrado."""
 
     def __init__(self):
         pygame.init()
@@ -41,16 +43,28 @@ class Game(Observer):
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
-        self.shots_left = MAX_SHOTS
+        self.shot_queue = list(SHOT_QUEUE)
+        self.load_next()
         self.score = 0
         self.enemies, self.obstacles = create_level()
         self.physics = World(self.obstacles, self.enemies)
         self.settle_timer = 0.0
 
+    # --- fila de quadrados ---
+    @property
+    def shots_left(self):
+        return len(self.shot_queue)
+
+    def load_next(self):
+        """Poe o proximo tipo da fila na fisga (None se acabaram)."""
+        name = self.shot_queue[0] if self.shot_queue else None
+        self.slingshot.loaded_type = ProjectileTypeFactory.get(name) if name else None
+
     # --- Observer ---
     def on_notify(self, event, data=None):
         if event == "SHOT_FIRED":
-            self.shots_left -= 1
+            self.shot_queue.pop(0)
+            self.load_next()
 
     # --- inimigos ---
     def kill_enemy(self, enemy):
@@ -101,7 +115,8 @@ class Game(Observer):
         for enemy in self.enemies:
             enemy.draw(self.screen)
         self.slingshot.draw(self.screen)
-        self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score)
+        self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score,
+                      self.shot_queue)
 
     def draw_text(self, text, font, y, color=(255, 255, 255)):
         surface = font.render(text, True, color)

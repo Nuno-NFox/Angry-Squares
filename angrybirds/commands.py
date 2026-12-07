@@ -1,3 +1,7 @@
+"""COMMAND: cada acao do rato e um objeto com execute().
+execute() devolve True se a acao foi mesmo feita."""
+
+
 class Command:
     def execute(self, actor):
         raise NotImplementedError
@@ -22,3 +26,10 @@ class DragCommand(Command):
 class ReleaseCommand(Command):
     def execute(self, actor):
         return actor.release()
+
+
+class UseAbilityCommand(Command):
+    """Clique durante o voo: ativa a habilidade do quadrado (ex.: acelerar)."""
+
+    def execute(self, actor):
+        return actor.use_ability()

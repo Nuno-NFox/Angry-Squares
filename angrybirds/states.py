@@ -1,8 +1,21 @@
+"""FINITE STATE MACHINE da fisga:
+
+    Aiming --(rato carrega)--> Pulling --(rato larga)--> Flying
+       ^                          |                         |
+       |                  (puxou pouco: cancela)        (aterra)
+       |                          v                         v
+       +--------------------- Aiming <--(0.8s)-- Reloading
+
+Cada estado diz o que a fisga pode fazer (flags) e o que acontece no update.
+"""
+
+
 class State:
     name = "?"
-    can_pull = False   
-    loaded = False     
-    pulling = False    
+    can_pull = False   # pode-se agarrar o quadrado?
+    loaded = False     # ha um quadrado na fisga?
+    pulling = False    # o quadrado esta a ser puxado?
+    can_use_ability = False  # um clique ativa a habilidade do quadrado?
 
     def enter(self, slingshot):
         pass
@@ -31,6 +44,7 @@ class PullingState(State):
 
 class FlyingState(State):
     name = "No ar"
+    can_use_ability = True
 
     def update(self, slingshot, dt):
         proj = slingshot.projectile

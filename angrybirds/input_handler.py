@@ -1,19 +1,24 @@
 import pygame
-from commands import StartPullCommand, DragCommand, ReleaseCommand
+from commands import (StartPullCommand, DragCommand, ReleaseCommand,
+                      UseAbilityCommand)
 
 
 class InputHandler:
+    """Traduz eventos do rato em comandos. O estado da fisga decide o que um clique faz."""
 
-    def create_command(self, event):
+    def create_command(self, event, actor):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            return StartPullCommand(event.pos)
-        if event.type == pygame.MOUSEMOTION:
+            if actor.state.can_pull:
+                return StartPullCommand(event.pos)
+            if actor.state.can_use_ability:
+                return UseAbilityCommand()
+        elif event.type == pygame.MOUSEMOTION:
             return DragCommand(event.pos)
-        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             return ReleaseCommand()
         return None
 
     def handle_event(self, event, actor):
-        command = self.create_command(event)
+        command = self.create_command(event, actor)
         if command:
             command.execute(actor)

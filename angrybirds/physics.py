@@ -3,7 +3,8 @@ NAO usa colisoes do pygame (colliderect, sprite, mask): so matematica sobre
 as caixas de colisao (AABB).
 
 O que faz:
-  - PARTIR : o quadrado causa dano (velocidade * fator); sem vida, o obstaculo parte.
+  - PARTIR : o quadrado causa dano (velocidade * fator do tipo de quadrado e do material);
+             sem vida, o obstaculo parte.
   - CAIR   : um obstaculo sem apoio cai com gravidade e assenta no que estiver por baixo.
   - EMPURRAR: se aguenta o impacto, ganha velocidade horizontal, desliza e trava com atrito;
               ao bater noutro obstaculo reparte a velocidade (conservacao do momento).
@@ -14,7 +15,7 @@ Limite: SEM ROTACAO. Nada tomba nem roda; os obstaculos so deslizam e caem na ve
 """
 import math
 from settings import (GRAVITY, GROUND_Y, WIDTH, DAMAGE_FACTOR, PUSH_FACTOR,
-                      PROJECTILE_MASS, FRICTION, TIP_SPEED, CRUSH_SPEED,
+                      FRICTION, TIP_SPEED, CRUSH_SPEED,
                       FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR)
 
 EPS = 0.5  # tolerancia (px) para "encostado"
@@ -36,7 +37,7 @@ class World:
             proj.landed = True
             return
         speed = math.hypot(proj.vx, proj.vy)
-        damage = speed * DAMAGE_FACTOR
+        damage = speed * DAMAGE_FACTOR * proj.type.damage_against(obstacle.material)
         hp_before = obstacle.hp
         if obstacle.take_damage(damage):
             # partiu: sai do jogo e o quadrado continua, mais lento
@@ -46,7 +47,7 @@ class World:
             proj.vy *= keep
         else:
             # aguentou: e empurrado (colisao inelastica) e o quadrado para
-            share = PROJECTILE_MASS / (PROJECTILE_MASS + obstacle.mass)
+            share = proj.type.mass / (proj.type.mass + obstacle.mass)
             obstacle.vx += proj.vx * share * PUSH_FACTOR
             proj.landed = True
 
