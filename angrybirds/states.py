@@ -8,6 +8,8 @@
 
 Cada estado diz o que a fisga pode fazer (flags) e o que acontece no update.
 """
+from settings import RELOAD_TIME
+
 
 
 class State:
@@ -57,10 +59,9 @@ class FlyingState(State):
 
 class ReloadingState(State):
     name = "A recarregar"
-    RELOAD_TIME = 0.8
 
     def enter(self, slingshot):
-        self.timer = self.RELOAD_TIME
+        self.timer = RELOAD_TIME
 
     def update(self, slingshot, dt):
         self.timer -= dt

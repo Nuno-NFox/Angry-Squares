@@ -9,7 +9,7 @@
 Cada estado trata dos seus eventos, do seu update e do seu desenho.
 """
 import pygame
-from settings import MAX_SHOTS, PHYSICS_STEPS
+from settings import MAX_SHOTS, PHYSICS_STEPS, LEFT_BUTTON
 
 
 class GameState:
@@ -40,7 +40,7 @@ class MenuState(GameState):
                 self.start(game)
             elif event.key == pygame.K_ESCAPE:
                 game.running = False
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == LEFT_BUTTON:
             self.start(game)
 
     def draw(self, game):

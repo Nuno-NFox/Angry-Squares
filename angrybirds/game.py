@@ -1,6 +1,8 @@
 import pygame
-from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, SKY, GRASS,
-                      SHOT_QUEUE, ENEMY_POINTS, SETTLE_TIMEOUT)
+from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
+                      SHOT_QUEUE, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X,
+                      FONT_SIZE_HUD, FONT_SIZE_MENU, FONT_SIZE_TITLE, OVERLAY_COLOR,
+                      OVERLAY_TITLE_Y, OVERLAY_LINES_Y, OVERLAY_LINE_HEIGHT)
 from observer import Observer
 from slingshot import Slingshot
 from level import create_level
@@ -20,9 +22,9 @@ class Game(Observer):
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption("Angry Squares")
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont(None, 26)
-        self.mid_font = pygame.font.SysFont(None, 36)
-        self.big_font = pygame.font.SysFont(None, 80)
+        self.font = pygame.font.SysFont(None, FONT_SIZE_HUD)
+        self.mid_font = pygame.font.SysFont(None, FONT_SIZE_MENU)
+        self.big_font = pygame.font.SysFont(None, FONT_SIZE_TITLE)
 
         self.input = InputHandler()
         self.running = True
@@ -39,7 +41,7 @@ class Game(Observer):
 
     # --- (re)comecar um nivel ---
     def new_game(self):
-        self.slingshot = Slingshot(120, MOUNT_Y)
+        self.slingshot = Slingshot(SLINGSHOT_X, MOUNT_Y)
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
@@ -118,23 +120,23 @@ class Game(Observer):
         self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score,
                       self.shot_queue)
 
-    def draw_text(self, text, font, y, color=(255, 255, 255)):
+    def draw_text(self, text, font, y, color=WHITE):
         surface = font.render(text, True, color)
         self.screen.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
 
     def draw_overlay(self, title, lines):
         overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))
+        overlay.fill(OVERLAY_COLOR)
         self.screen.blit(overlay, (0, 0))
-        self.draw_text(title, self.big_font, 140)
+        self.draw_text(title, self.big_font, OVERLAY_TITLE_Y)
         for i, line in enumerate(lines):
-            self.draw_text(line, self.mid_font, 240 + i * 38)
+            self.draw_text(line, self.mid_font, OVERLAY_LINES_Y + i * OVERLAY_LINE_HEIGHT)
 
     # --- ciclo principal ---
     def run(self):
         while self.running:
             # limita o dt: se a janela for arrastada o salto nao atravessa obstaculos
-            dt = min(self.clock.tick(FPS) / 1000, 1 / 30)
+            dt = min(self.clock.tick(FPS) / 1000, MAX_DT)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False

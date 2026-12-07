@@ -1,7 +1,10 @@
 import pygame
 from observer import Observer
 from projectile import ProjectileTypeFactory
-from settings import TEXT, BLACK, WIDTH, MAX_PULL, MAX_SHOTS
+from settings import (TEXT, BLACK, WIDTH, MAX_PULL, MAX_SHOTS, OUTLINE_WIDTH,
+                      HUD_MARGIN, HUD_LINE_HEIGHT, HUD_QUEUE_RIGHT_MARGIN,
+                      HUD_QUEUE_SPACING, HUD_QUEUE_BASELINE, HUD_QUEUE_SIZE_NEXT,
+                      HUD_QUEUE_SIZE)
 
 
 class HUD(Observer):
@@ -36,14 +39,14 @@ class HUD(Observer):
         if ptype and ptype.hint:
             lines.append(ptype.hint)
         for i, text in enumerate(lines):
-            screen.blit(self.font.render(text, True, TEXT), (10, 10 + i * 24))
+            screen.blit(self.font.render(text, True, TEXT),
+                        (HUD_MARGIN, HUD_MARGIN + i * HUD_LINE_HEIGHT))
 
         # fila dos quadrados que faltam (o da esquerda e o proximo)
-        x = WIDTH - 20 - 28 * len(queue)
+        x = WIDTH - HUD_QUEUE_RIGHT_MARGIN - HUD_QUEUE_SPACING * len(queue)
         for i, name in enumerate(queue):
             t = ProjectileTypeFactory.get(name)
-            size = 22 if i == 0 else 16
-            rect = (x + i * 28, 40 - size, size, size)
+            size = HUD_QUEUE_SIZE_NEXT if i == 0 else HUD_QUEUE_SIZE
+            rect = (x + i * HUD_QUEUE_SPACING, HUD_QUEUE_BASELINE - size, size, size)
             pygame.draw.rect(screen, t.color, rect)
-            pygame.draw.rect(screen, BLACK, rect, 2)
-
+            pygame.draw.rect(screen, BLACK, rect, OUTLINE_WIDTH)

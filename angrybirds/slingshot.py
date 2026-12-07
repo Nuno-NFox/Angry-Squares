@@ -3,8 +3,10 @@ import pygame
 from observer import Subject
 from projectile import Projectile
 from states import AimingState, PullingState, FlyingState
-from settings import (GRAVITY, GROUND_Y, MOUNT_Y, WOOD, BLACK, POST_HEIGHT,
-                      MAX_PULL, MIN_PULL, POWER_FACTOR, GRAB_RADIUS)
+from settings import (GRAVITY, GROUND_Y, MOUNT_Y, WOOD, BLACK, PREDICT_COLOR,
+                      POST_HEIGHT, POST_WIDTH, ELASTIC_OFFSET, ELASTIC_WIDTH,
+                      MAX_PULL, MIN_PULL, POWER_FACTOR, GRAB_RADIUS,
+                      PREDICT_STEPS, PREDICT_DT, PREDICT_DOT_RADIUS)
 # import dis
 
 class Slingshot(Subject):
@@ -95,17 +97,17 @@ class Slingshot(Subject):
         return math.dist(self.pull_pos, self.anchor)
 
     def launch_velocity(self):
-        """A velocidade aponta do quadrado para o ponto de repouso."""
+        """A velocidade aponta do quadrado para o ponto de repouso.
+        Igual para todos os tipos: o peso nao muda a trajetoria do tiro."""
         ax, ay = self.anchor
         px, py = self.pull_pos
-        factor = POWER_FACTOR * (self.loaded_type.speed_factor if self.loaded_type else 1.0)
-        return (ax - px) * factor, (ay - py) * factor
+        return (ax - px) * POWER_FACTOR, (ay - py) * POWER_FACTOR
 
     def angle(self):
         vx, vy = self.launch_velocity()
         return math.degrees(math.atan2(-vy, vx))
 
-    def predict_points(self, steps=25, step_dt=0.08):
+    def predict_points(self, steps=PREDICT_STEPS, step_dt=PREDICT_DT):
         """Pontos da trajetoria prevista (so visual)."""
         vx, vy = self.launch_velocity()
         x, y = self.pull_pos
@@ -122,13 +124,14 @@ class Slingshot(Subject):
     def draw(self, screen):
         ax, ay = self.anchor
         px, py = self.pull_pos
-        pygame.draw.rect(screen, WOOD, (self.x - 10, self.y - POST_HEIGHT, 20, POST_HEIGHT))
+        pygame.draw.rect(screen, WOOD, (self.x - POST_WIDTH // 2, self.y - POST_HEIGHT,
+                                        POST_WIDTH, POST_HEIGHT))
         if self.state.loaded and self.loaded_type:
             if self.state.pulling:
-                pygame.draw.line(screen, BLACK, (ax - 8, ay), (px, py), 3)
-                pygame.draw.line(screen, BLACK, (ax + 8, ay), (px, py), 3)
+                pygame.draw.line(screen, BLACK, (ax - ELASTIC_OFFSET, ay), (px, py), ELASTIC_WIDTH)
+                pygame.draw.line(screen, BLACK, (ax + ELASTIC_OFFSET, ay), (px, py), ELASTIC_WIDTH)
                 for p in self.predict_points():
-                    pygame.draw.circle(screen, (120, 120, 120), p, 3)
+                    pygame.draw.circle(screen, PREDICT_COLOR, p, PREDICT_DOT_RADIUS)
             size = self.loaded_type.size
             half = size // 2
             pygame.draw.rect(screen, self.loaded_type.color,

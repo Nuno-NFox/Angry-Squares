@@ -1,17 +1,17 @@
 import pygame
 import collision
-from settings import (GRAVITY, GROUND_Y, BLUE, DEBUG, PROJECTILE_MASS, BOOST_FACTOR)
+from settings import (GRAVITY, GROUND_Y, DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH, WHITE,
+                      BOOST_OUTLINE_WIDTH, BOOST_FACTOR, PROJECTILE_TYPES)
 
 
 class ProjectileType:
     """FLYWEIGHT: o que e igual em todos os quadrados do mesmo tipo."""
 
-    def __init__(self, label, color, size, speed_factor, damage_mult, mass,
+    def __init__(self, label, color, size, damage_mult, mass,
                  strong_vs=None, ability=None, hint=""):
         self.label = label
         self.color = color
         self.size = size
-        self.speed_factor = speed_factor   # multiplica a velocidade do disparo
         self.damage_mult = damage_mult     # multiplica o dano a todos os materiais
         self.mass = mass                   # conta para o empurrao
         self.strong_vs = strong_vs or {}   # bonus extra contra certos materiais
@@ -28,26 +28,7 @@ class ProjectileTypeFactory:
     @classmethod
     def get(cls, name):
         if name not in cls._types:
-            data = {
-                "normal": dict(label="Normal", color=BLUE, size=20,
-                               speed_factor=1.0, damage_mult=1.0,
-                               mass=PROJECTILE_MASS),
-                "heavy": dict(label="Pesado", color=(50, 50, 60), size=28,
-                              speed_factor=0.75, damage_mult=3.0,
-                              mass=3 * PROJECTILE_MASS,
-                              strong_vs={"stone": 1.3},
-                              hint="Pesado: parte pedra, mas e mais lento"),
-                "boost": dict(label="Acelera", color=(240, 200, 40), size=20,
-                              speed_factor=1.0, damage_mult=1.0,
-                              mass=PROJECTILE_MASS, ability="boost",
-                              hint="Clica no ecra durante o voo para acelerar"),
-                "small": dict(label="Pequeno", color=(190, 80, 190), size=14,
-                              speed_factor=1.0, damage_mult=0.5,
-                              mass=PROJECTILE_MASS / 2,
-                              strong_vs={"ice": 4.0},
-                              hint="Pequeno: atravessa o gelo, fraco contra o resto"),
-            }[name]
-            cls._types[name] = ProjectileType(**data)
+            cls._types[name] = ProjectileType(**PROJECTILE_TYPES[name])
         return cls._types[name]
 
 
@@ -92,6 +73,6 @@ class Projectile:
         rect = (int(self.x), int(self.y), self.size, self.size)
         pygame.draw.rect(screen, self.type.color, rect)
         if self.ability_used:                      # brilho depois de acelerar
-            pygame.draw.rect(screen, (255, 255, 255), rect, 3)
+            pygame.draw.rect(screen, WHITE, rect, BOOST_OUTLINE_WIDTH)
         if DEBUG:
-            pygame.draw.rect(screen, (255, 0, 0), self.collision.rect, 1)
+            pygame.draw.rect(screen, DEBUG_COLOR, self.collision.rect, DEBUG_LINE_WIDTH)

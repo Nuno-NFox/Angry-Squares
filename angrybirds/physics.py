@@ -16,9 +16,8 @@ Limite: SEM ROTACAO. Nada tomba nem roda; os obstaculos so deslizam e caem na ve
 import math
 from settings import (GRAVITY, GROUND_Y, WIDTH, DAMAGE_FACTOR, PUSH_FACTOR,
                       FRICTION, TIP_SPEED, CRUSH_SPEED,
-                      FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR)
-
-EPS = 0.5  # tolerancia (px) para "encostado"
+                      FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR, EPS, MOVING_THRESHOLD,
+                      MIN_KEEP_SPEED)
 
 STABLE, TIPPING, FALLING = "estavel", "escorrega", "cai"
 
@@ -42,7 +41,7 @@ class World:
         if obstacle.take_damage(damage):
             # partiu: sai do jogo e o quadrado continua, mais lento
             self.obstacles.remove(obstacle)
-            keep = max(0.2, (damage - hp_before) / damage) if damage > 0 else 0.0
+            keep = max(MIN_KEEP_SPEED, (damage - hp_before) / damage) if damage > 0 else 0.0
             proj.vx *= keep
             proj.vy *= keep
         else:
@@ -65,7 +64,7 @@ class World:
         return crushed
 
     def is_moving(self):
-        return any(not o.static and (abs(o.vx) > 0.5 or abs(o.vy) > 0.5)
+        return any(not o.static and (abs(o.vx) > MOVING_THRESHOLD or abs(o.vy) > MOVING_THRESHOLD)
                    for o in self.obstacles)
 
     # ------------------------------------------------------------

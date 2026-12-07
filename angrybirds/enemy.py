@@ -2,7 +2,7 @@
 cada Enemy so guarda a sua posicao."""
 import pygame
 from collision import circle_hits_box
-from settings import BLACK
+from settings import BLACK, OUTLINE_WIDTH, ENEMY_TYPES
 
 
 class EnemyType:
@@ -17,12 +17,7 @@ class EnemyTypeFactory:
     @classmethod
     def get(cls, name):
         if name not in cls._types:
-            data = {
-                "small": (14, (230, 80, 80)),
-                "medium": (20, (90, 200, 90)),
-                "big": (28, (240, 200, 60)),
-            }[name]
-            cls._types[name] = EnemyType(*data)
+            cls._types[name] = EnemyType(**ENEMY_TYPES[name])
         return cls._types[name]
 
 
@@ -39,4 +34,4 @@ class Enemy:
     def draw(self, screen):
         pos = (int(self.x), int(self.y))
         pygame.draw.circle(screen, self.type.color, pos, self.type.radius)
-        pygame.draw.circle(screen, BLACK, pos, self.type.radius, 2)
+        pygame.draw.circle(screen, BLACK, pos, self.type.radius, OUTLINE_WIDTH)

@@ -3,7 +3,8 @@
 posicao, tamanho, vida atual e velocidade."""
 import pygame
 import collision
-from settings import BLACK, GRASS, DEBUG
+from settings import (BLACK, DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH, OUTLINE_WIDTH,
+                      MATERIALS, MASS_AREA_DIVISOR, DAMAGE_SHADE_MIN)
 
 
 class Material:
@@ -21,14 +22,7 @@ class MaterialFactory:
     @classmethod
     def get(cls, name):
         if name not in cls._materials:
-            data = {
-                #         cor               hp     densidade  estatico
-                "ice":   ((120, 200, 230),  60,    0.6,       False),
-                "wood":  ((181, 130, 70),   150,   1.0,       False),
-                "stone": ((140, 140, 150),  400,   2.0,       False),
-                "grass": (GRASS, float("inf"),     1.0,       True),
-            }[name]
-            cls._materials[name] = Material(name, *data)
+            cls._materials[name] = Material(name, **MATERIALS[name])
         return cls._materials[name]
 
 
@@ -43,7 +37,7 @@ class Obstacle:
         self.vx = 0.0
         self.vy = 0.0
         self.alive = True
-        self.mass = material.density * w * h / 100
+        self.mass = material.density * w * h / MASS_AREA_DIVISOR
         self.collision = collision.Collision(x, y, w, h)
 
     # --- propriedades uteis ---
@@ -78,10 +72,10 @@ class Obstacle:
         rect = (int(self.x), int(self.y), int(self.w), int(self.h))
         color = self.material.color
         if not self.static:
-            # escurece conforme perde vida (50% a 100% da cor)
-            shade = 0.5 + 0.5 * (self.hp / self.material.max_hp)
+            # escurece conforme perde vida
+            shade = DAMAGE_SHADE_MIN + (1 - DAMAGE_SHADE_MIN) * (self.hp / self.material.max_hp)
             color = tuple(int(c * shade) for c in color)
         pygame.draw.rect(screen, color, rect)
-        pygame.draw.rect(screen, BLACK, rect, 2)
+        pygame.draw.rect(screen, BLACK, rect, OUTLINE_WIDTH)
         if DEBUG:
-            pygame.draw.rect(screen, (255, 0, 0), self.collision.rect, 1)
+            pygame.draw.rect(screen, DEBUG_COLOR, self.collision.rect, DEBUG_LINE_WIDTH)
