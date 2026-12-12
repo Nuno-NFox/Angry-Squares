@@ -1,7 +1,7 @@
 import math
 import pygame
 from observer import Subject
-from projectile import Projectile
+from collision import ProjectileCollision
 from states import AimingState, PullingState, FlyingState
 from settings import (GRAVITY, GROUND_Y, MOUNT_Y, WOOD, BLACK, PREDICT_COLOR,
                       POST_HEIGHT, POST_WIDTH, ELASTIC_OFFSET, ELASTIC_WIDTH,
@@ -16,7 +16,7 @@ class Slingshot(Subject):
         self.anchor = (x, y - POST_HEIGHT)  # topo do poste: posicao de repouso
         self.pull_pos = self.anchor    # onde esta o centro do quadrado
         self.loaded_type = None        # tipo do quadrado na fisga (o Game carrega-o)
-        self.projectile = None
+        self.projectile_box = None     # caixa de colisao que contem o quadrado em voo
         self.state = None
         self.change_state(AimingState())
 
@@ -88,9 +88,14 @@ class Slingshot(Subject):
         vx, vy = self.launch_velocity()
         px, py = self.pull_pos
         half = ptype.size / 2
-        self.projectile = Projectile(px - half, py - half, vx, vy, ptype)
+        self.projectile_box = ProjectileCollision(px - half, py - half, vx, vy, ptype)
         self.notify("SHOT_FIRED")   # o Game gasta o tiro e carrega o proximo tipo
         self.change_state(FlyingState())
+
+    @property
+    def projectile(self):
+        """O quadrado em voo (ou None). Vive dentro de projectile_box."""
+        return self.projectile_box.projectile if self.projectile_box else None
 
     # --- calculos ---
     def pull_distance(self):

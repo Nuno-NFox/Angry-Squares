@@ -53,7 +53,7 @@ class FlyingState(State):
         proj.update(dt)
         if proj.landed:
             slingshot.notify("SHOT_LANDED", proj.distance())
-            slingshot.projectile = None
+            slingshot.projectile_box = None
             slingshot.change_state(ReloadingState())
 
 

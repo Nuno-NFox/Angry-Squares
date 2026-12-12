@@ -1,7 +1,5 @@
 import pygame
-import collision
-from settings import (GRAVITY, GROUND_Y, DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH, WHITE,
-                      BOOST_OUTLINE_WIDTH, BOOST_FACTOR, PROJECTILE_TYPES)
+from settings import GRAVITY, GROUND_Y, WHITE, BOOST_OUTLINE_WIDTH, BOOST_FACTOR, PROJECTILE_TYPES
 
 
 class ProjectileType:
@@ -41,7 +39,6 @@ class Projectile:
         self.start_x = x
         self.landed = False
         self.ability_used = False
-        self.collision = collision.Collision(x, y, self.size, self.size)
 
     def activate_ability(self):
         """Devolve True se a habilidade foi usada agora."""
@@ -64,7 +61,6 @@ class Projectile:
         if self.y + self.size >= GROUND_Y:
             self.y = GROUND_Y - self.size
             self.landed = True
-        self.collision.update(self.x, self.y)
 
     def distance(self):
         return self.x - self.start_x
@@ -74,5 +70,3 @@ class Projectile:
         pygame.draw.rect(screen, self.type.color, rect)
         if self.ability_used:                      # brilho depois de acelerar
             pygame.draw.rect(screen, WHITE, rect, BOOST_OUTLINE_WIDTH)
-        if DEBUG:
-            pygame.draw.rect(screen, DEBUG_COLOR, self.collision.rect, DEBUG_LINE_WIDTH)

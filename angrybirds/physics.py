@@ -14,6 +14,7 @@ O que faz:
 Limite: SEM ROTACAO. Nada tomba nem roda; os obstaculos so deslizam e caem na vertical.
 """
 import math
+from collision import circle_hits_box
 from settings import (GRAVITY, GROUND_Y, WIDTH, DAMAGE_FACTOR, PUSH_FACTOR,
                       FRICTION, TIP_SPEED, CRUSH_SPEED,
                       FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR, EPS, MOVING_THRESHOLD,
@@ -23,15 +24,17 @@ STABLE, TIPPING, FALLING = "estavel", "escorrega", "cai"
 
 
 class World:
-    def __init__(self, obstacles, enemies):
+    def __init__(self, colliders, enemies):
         # as mesmas listas do Game: alteramos no sitio
-        self.obstacles = obstacles
+        # cada collider (ObstacleCollision) contem o seu obstaculo em collider.obstacle
+        self.colliders = colliders
         self.enemies = enemies
 
     # ------------------------------------------------------------
     # o quadrado acerta num obstaculo
     # ------------------------------------------------------------
-    def hit_by_projectile(self, obstacle, proj):
+    def hit_by_projectile(self, collider, proj):
+        obstacle = collider.obstacle
         if obstacle.static:
             proj.landed = True
             return
@@ -40,7 +43,7 @@ class World:
         hp_before = obstacle.hp
         if obstacle.take_damage(damage):
             # partiu: sai do jogo e o quadrado continua, mais lento
-            self.obstacles.remove(obstacle)
+            self.colliders.remove(collider)
             keep = max(MIN_KEEP_SPEED, (damage - hp_before) / damage) if damage > 0 else 0.0
             proj.vx *= keep
             proj.vy *= keep
@@ -55,22 +58,26 @@ class World:
     # ------------------------------------------------------------
     def step(self, dt):
         crushed = []
-        movable = [o for o in self.obstacles if not o.static]
+        movable = [c for c in self.colliders if not c.obstacle.static]
         # de baixo para cima: o que esta por baixo assenta primeiro
-        for o in sorted(movable, key=lambda o: o.bottom, reverse=True):
-            if o.alive:
-                self._step_obstacle(o, dt, crushed)
-        self.obstacles[:] = [o for o in self.obstacles if o.alive]
+        for c in sorted(movable, key=lambda c: c.obstacle.bottom, reverse=True):
+            if c.obstacle.alive:
+                self._step_obstacle(c, dt, crushed)
+        self.colliders[:] = [c for c in self.colliders if c.obstacle.alive]
         return crushed
 
     def is_moving(self):
-        return any(not o.static and (abs(o.vx) > MOVING_THRESHOLD or abs(o.vy) > MOVING_THRESHOLD)
-                   for o in self.obstacles)
+        return any(not c.obstacle.static
+                   and (abs(c.obstacle.vx) > MOVING_THRESHOLD or abs(c.obstacle.vy) > MOVING_THRESHOLD)
+                   for c in self.colliders)
 
     # ------------------------------------------------------------
-    def _step_obstacle(self, o, dt, crushed):
+    # c = a caixa (ObstacleCollision); o = o obstaculo que ela contem
+    # ------------------------------------------------------------
+    def _step_obstacle(self, c, dt, crushed):
+        o = c.obstacle
         speed_before = math.hypot(o.vx, o.vy)
-        state, direction = self._classify(o)
+        state, direction = self._classify(c)
 
         if state == STABLE:
             o.vy = 0.0
@@ -82,24 +89,25 @@ class World:
             o.vy += GRAVITY * dt
 
         if o.vx:
-            self._slide(o, dt)
+            self._slide(c, dt)
         if state == FALLING:
-            self._fall(o, dt)
+            self._fall(c, dt)
 
         speed = max(speed_before, math.hypot(o.vx, o.vy))
         if speed > CRUSH_SPEED:
             for e in self.enemies:
-                if e not in crushed and e.collides_with(o.collision):
+                if e not in crushed and circle_hits_box(e.x, e.y, e.type.radius, c):
                     crushed.append(e)
 
-    def _classify(self, o):
+    def _classify(self, c):
         """Esta apoiado, a escorregar de um apoio, ou a cair?"""
+        o = c.obstacle
         if o.bottom >= GROUND_Y - EPS:
             return STABLE, 0
-        under = [s for s in self.obstacles
-                 if s is not o and s.alive
+        under = [s for s in self.colliders
+                 if s is not c and s.obstacle.alive
                  and abs(s.y - o.bottom) <= EPS
-                 and o.collision.overlap(s.collision)[0] > EPS]
+                 and c.overlap(s)[0] > EPS]
         if not under:
             return FALLING, 0
         left = min(s.x for s in under)
@@ -117,7 +125,8 @@ class World:
         else:
             o.vx -= math.copysign(decel, o.vx)
 
-    def _slide(self, o, dt):
+    def _slide(self, c, dt):
+        o = c.obstacle
         o.move_to(o.x + o.vx * dt, o.y)
         # limites do ecra
         if o.x < 0:
@@ -127,29 +136,31 @@ class World:
             o.move_to(WIDTH - o.w, o.y)
             o.vx = 0.0
         # bater noutro obstaculo: encosta e reparte a velocidade
-        for s in self.obstacles:
-            if s is o or not s.alive:
+        for s in self.colliders:
+            if s is c or not s.obstacle.alive:
                 continue
-            ox, oy = o.collision.overlap(s.collision)
+            ox, oy = c.overlap(s)
             if ox > EPS and oy > EPS:
                 if o.vx > 0:
                     o.move_to(s.x - o.w, o.y)
                 else:
                     o.move_to(s.x + s.w, o.y)
-                if s.static:
+                other = s.obstacle
+                if other.static:
                     o.vx = 0.0
                 else:
-                    common = (o.mass * o.vx + s.mass * s.vx) / (o.mass + s.mass)
-                    o.vx = s.vx = common
+                    common = (o.mass * o.vx + other.mass * other.vx) / (o.mass + other.mass)
+                    o.vx = other.vx = common
 
-    def _fall(self, o, dt):
+    def _fall(self, c, dt):
+        o = c.obstacle
         old_bottom = o.bottom
         o.move_to(o.x, o.y + o.vy * dt)
         land_y = GROUND_Y if o.bottom >= GROUND_Y else None
-        for s in self.obstacles:
-            if s is o or not s.alive:
+        for s in self.colliders:
+            if s is c or not s.obstacle.alive:
                 continue
-            if (o.collision.overlap(s.collision)[0] > EPS
+            if (c.overlap(s)[0] > EPS
                     and old_bottom <= s.y + EPS and o.bottom >= s.y):
                 if land_y is None or s.y < land_y:
                     land_y = s.y        # a primeira superficie que apanha

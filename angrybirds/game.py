@@ -1,9 +1,11 @@
 import pygame
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
+                      DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH,
                       SHOT_QUEUE, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X,
                       FONT_SIZE_HUD, FONT_SIZE_MENU, FONT_SIZE_TITLE, OVERLAY_COLOR,
                       OVERLAY_TITLE_Y, OVERLAY_LINES_Y, OVERLAY_LINE_HEIGHT)
 from observer import Observer
+from collision import circle_hits_box
 from slingshot import Slingshot
 from level import create_level
 from physics import World
@@ -48,8 +50,8 @@ class Game(Observer):
         self.shot_queue = list(SHOT_QUEUE)
         self.load_next()
         self.score = 0
-        self.enemies, self.obstacles = create_level()
-        self.physics = World(self.obstacles, self.enemies)
+        self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
+        self.physics = World(self.colliders, self.enemies)
         self.settle_timer = 0.0
 
     # --- fila de quadrados ---
@@ -76,16 +78,18 @@ class Game(Observer):
 
     # --- colisoes do quadrado ---
     def check_collisions(self):
-        proj = self.slingshot.projectile
-        if proj is None or proj.landed:
+        box = self.slingshot.projectile_box      # a caixa que contem o quadrado
+        if box is None or box.projectile.landed:
             return
+        proj = box.projectile
         # inimigos: morrem e o quadrado continua
-        for enemy in [e for e in self.enemies if e.collides_with(proj.collision)]:
+        for enemy in [e for e in self.enemies
+                       if circle_hits_box(e.x, e.y, e.type.radius, box)]:
             self.kill_enemy(enemy)
         # obstaculos: a fisica decide (partir, empurrar ou parar o quadrado)
-        for obstacle in self.obstacles:
-            if proj.collision.check_collision(obstacle.collision):
-                self.physics.hit_by_projectile(obstacle, proj)
+        for collider in self.colliders:
+            if box.check_collision(collider):
+                self.physics.hit_by_projectile(collider, proj)
                 break
 
     # --- fisica dos obstaculos ---
@@ -112,13 +116,23 @@ class Game(Observer):
     def draw_scene(self):
         self.screen.fill(SKY)
         pygame.draw.rect(self.screen, GRASS, (0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y))
-        for obstacle in self.obstacles:   # inclui o monte da fisga
-            obstacle.draw(self.screen)
+        for collider in self.colliders:   # inclui o monte da fisga
+            collider.obstacle.draw(self.screen)
         for enemy in self.enemies:
             enemy.draw(self.screen)
         self.slingshot.draw(self.screen)
+        if DEBUG:
+            self.draw_debug()
         self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score,
                       self.shot_queue)
+
+    def draw_debug(self):
+        """Retangulos de colisao a vermelho (so com DEBUG = True)."""
+        boxes = list(self.colliders)
+        if self.slingshot.projectile:
+            boxes.append(self.slingshot.projectile_box)
+        for box in boxes:
+            pygame.draw.rect(self.screen, DEBUG_COLOR, box.rect, DEBUG_LINE_WIDTH)
 
     def draw_text(self, text, font, y, color=WHITE):
         surface = font.render(text, True, color)

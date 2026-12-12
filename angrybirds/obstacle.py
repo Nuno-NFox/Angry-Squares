@@ -2,9 +2,7 @@
 (cor, resistencia, densidade). Cada Obstacle guarda so o que e seu:
 posicao, tamanho, vida atual e velocidade."""
 import pygame
-import collision
-from settings import (BLACK, DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH, OUTLINE_WIDTH,
-                      MATERIALS, MASS_AREA_DIVISOR, DAMAGE_SHADE_MIN)
+from settings import BLACK, OUTLINE_WIDTH, MATERIALS, MASS_AREA_DIVISOR, DAMAGE_SHADE_MIN
 
 
 class Material:
@@ -38,7 +36,6 @@ class Obstacle:
         self.vy = 0.0
         self.alive = True
         self.mass = material.density * w * h / MASS_AREA_DIVISOR
-        self.collision = collision.Collision(x, y, w, h)
 
     # --- propriedades uteis ---
     @property
@@ -56,7 +53,6 @@ class Obstacle:
     # --- acoes ---
     def move_to(self, x, y):
         self.x, self.y = x, y
-        self.collision.update(x, y)
 
     def take_damage(self, amount):
         """Devolve True se o obstaculo se partiu."""
@@ -77,5 +73,3 @@ class Obstacle:
             color = tuple(int(c * shade) for c in color)
         pygame.draw.rect(screen, color, rect)
         pygame.draw.rect(screen, BLACK, rect, OUTLINE_WIDTH)
-        if DEBUG:
-            pygame.draw.rect(screen, DEBUG_COLOR, self.collision.rect, DEBUG_LINE_WIDTH)

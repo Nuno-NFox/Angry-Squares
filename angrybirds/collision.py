@@ -1,17 +1,29 @@
 """Colisoes feitas por nos (matematica pura).
 NAO usamos pygame.Rect.colliderect, pygame.sprite nem pygame.mask:
 o pygame so desenha. Toda a deteccao e resposta esta neste projeto."""
+from obstacle import Obstacle
+from projectile import Projectile
 
 
 class Collision:
-    """Caixa de colisao alinhada com os eixos. x, y = canto superior esquerdo."""
+    """Caixa de colisao alinhada com os eixos.
 
-    def __init__(self, x, y, w, h):
-        self.x, self.y, self.w, self.h = x, y, w, h
+    O objeto (obstaculo ou quadrado) e criado DENTRO da caixa (ver ObstacleCollision e
+    ProjectileCollision), por isso o Obstacle e o Projectile nao sabem que existem
+    colisoes. A caixa segue o dono sozinha: le x, y do dono sempre que e usada,
+    so o tamanho (w, h) e fixo."""
 
-    def update(self, x, y):
-        """O tamanho nunca muda, so a posicao."""
-        self.x, self.y = x, y
+    def __init__(self, owner, w, h):
+        self.owner = owner
+        self.w, self.h = w, h
+
+    @property
+    def x(self):
+        return self.owner.x   # canto superior esquerdo
+
+    @property
+    def y(self):
+        return self.owner.y
 
     @property
     def rect(self):
@@ -28,6 +40,32 @@ class Collision:
         """AABB: ha colisao se houver sobreposicao nos dois eixos."""
         ox, oy = self.overlap(other)
         return ox > 0 and oy > 0
+
+
+class ObstacleCollision(Collision):
+    """Caixa de colisao que CRIA o obstaculo dentro de si (`self.obstacle`).
+
+    O Obstacle nao tem referencia nenhuma para a caixa e nao sabe que existem
+    colisoes: a ligacao vai so num sentido, da caixa para o obstaculo.
+    O jogo guarda estas caixas; para chegar ao obstaculo usa-se `caixa.obstacle`."""
+
+    def __init__(self, x, y, w, h, material):
+        super().__init__(Obstacle(x, y, w, h, material), w, h)
+
+    @property
+    def obstacle(self):
+        return self.owner
+
+
+class ProjectileCollision(Collision):
+    """Igual, para o quadrado: cria o Projectile dentro de si (`self.projectile`)."""
+
+    def __init__(self, x, y, vx, vy, ptype):
+        super().__init__(Projectile(x, y, vx, vy, ptype), ptype.size, ptype.size)
+
+    @property
+    def projectile(self):
+        return self.owner
 
 
 def circle_hits_box(cx, cy, r, box):

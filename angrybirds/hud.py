@@ -50,3 +50,4 @@ class HUD(Observer):
             rect = (x + i * HUD_QUEUE_SPACING, HUD_QUEUE_BASELINE - size, size, size)
             pygame.draw.rect(screen, t.color, rect)
             pygame.draw.rect(screen, BLACK, rect, OUTLINE_WIDTH)
+
