@@ -59,6 +59,7 @@ BOOST_FACTOR = 1.8          # o quadrado 'boost' multiplica a velocidade por ist
 # ordem dos quadrados em cada nivel
 SHOT_NAMES = ["normal", "heavy", "boost", "small"]
 MAX_SHOTS = 5   # tiros por nivel
+SHOT_CHANCES = [0.4, 0.6, 0.8, 1.0]  # probabilidade de cada tipo de quadrado na fila
 
 # damage_mult: multiplica o dano a tudo | strong_vs: bonus extra contra um material
 # mass: conta para o empurrao | ability: habilidade ao clicar durante o voo

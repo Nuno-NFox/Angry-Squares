@@ -2,7 +2,7 @@ import pygame
 import random
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
                       DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH,
-                      SHOT_NAMES, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X, MAX_SHOTS, 
+                      SHOT_NAMES, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X, MAX_SHOTS, SHOT_CHANCES,
                       FONT_SIZE_HUD, FONT_SIZE_MENU, FONT_SIZE_TITLE, OVERLAY_COLOR,
                       OVERLAY_TITLE_Y, OVERLAY_LINES_Y, OVERLAY_LINE_HEIGHT)
 from observer import Observer
@@ -60,13 +60,14 @@ class Game(Observer):
         """Cria a fila de quadrados para o nivel."""
         queue = []
         for x in range(MAX_SHOTS):
-            if random.random() < 0.25:
+            r = random.random()
+            if r < SHOT_CHANCES[0]:
                 queue.append(SHOT_NAMES[0])
-            elif random.random() < 0.5:
+            elif r < SHOT_CHANCES[1]:
                 queue.append(SHOT_NAMES[1])
-            elif random.random() < 0.75:
+            elif r < SHOT_CHANCES[2]:
                 queue.append(SHOT_NAMES[2])
-            else:
+            elif r < SHOT_CHANCES[3]:
                 queue.append(SHOT_NAMES[3])
         return list(queue) 
 
