@@ -9,13 +9,13 @@ class InputHandler:
 
     def create_command(self, event, actor):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == LEFT_BUTTON:
-            if actor.state.can_pull:
+            if actor.state.can_pull: # Pegar num projétil
                 return StartPullCommand(event.pos)
-            if actor.state.can_use_ability:
+            if actor.state.can_use_ability: # Utilizar a abilidade do projétil
                 return UseAbilityCommand()
-        elif event.type == pygame.MOUSEMOTION:
+        elif event.type == pygame.MOUSEMOTION: # Puxar a fisga
             return DragCommand(event.pos)
-        elif event.type == pygame.MOUSEBUTTONUP and event.button == LEFT_BUTTON:
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == LEFT_BUTTON: # Largar a fisga
             return ReleaseCommand()
         return None
 

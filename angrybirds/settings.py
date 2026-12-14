@@ -57,8 +57,8 @@ PROJECTILE_MASS = 10        # massa do quadrado normal (so conta para o empurrao
 BOOST_FACTOR = 1.8          # o quadrado 'boost' multiplica a velocidade por isto ao clicar
 
 # ordem dos quadrados em cada nivel
-SHOT_QUEUE = ["normal", "heavy", "boost", "small", "normal"]
-MAX_SHOTS = len(SHOT_QUEUE)   # tiros por nivel
+SHOT_NAMES = ["normal", "heavy", "boost", "small"]
+MAX_SHOTS = 5   # tiros por nivel
 
 # damage_mult: multiplica o dano a tudo | strong_vs: bonus extra contra um material
 # mass: conta para o empurrao | ability: habilidade ao clicar durante o voo

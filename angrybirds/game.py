@@ -1,7 +1,8 @@
 import pygame
+import random
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
                       DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH,
-                      SHOT_QUEUE, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X,
+                      SHOT_NAMES, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X, MAX_SHOTS, 
                       FONT_SIZE_HUD, FONT_SIZE_MENU, FONT_SIZE_TITLE, OVERLAY_COLOR,
                       OVERLAY_TITLE_Y, OVERLAY_LINES_Y, OVERLAY_LINE_HEIGHT)
 from observer import Observer
@@ -47,12 +48,27 @@ class Game(Observer):
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
-        self.shot_queue = list(SHOT_QUEUE)
+        # self.shot_queue = list(SHOT_QUEUE)
+        self.shot_queue = self.create_queue()
         self.load_next()
         self.score = 0
         self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
         self.physics = World(self.colliders, self.enemies)
         self.settle_timer = 0.0
+
+    def create_queue(self):
+        """Cria a fila de quadrados para o nivel."""
+        queue = []
+        for x in range(MAX_SHOTS):
+            if random.random() < 0.25:
+                queue.append(SHOT_NAMES[0])
+            elif random.random() < 0.5:
+                queue.append(SHOT_NAMES[1])
+            elif random.random() < 0.75:
+                queue.append(SHOT_NAMES[2])
+            else:
+                queue.append(SHOT_NAMES[3])
+        return list(queue) 
 
     # --- fila de quadrados ---
     @property
