@@ -1,5 +1,6 @@
 import pygame
 import random
+import json
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
                       DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH,
                       SHOT_NAMES, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X, MAX_SHOTS, SHOT_CHANCES,
@@ -9,6 +10,7 @@ from observer import Observer
 from collision import circle_hits_box
 from slingshot import Slingshot
 from level import create_level
+from level_recorder import save_level
 from physics import World
 from projectile import ProjectileTypeFactory
 from input_handler import InputHandler
@@ -28,11 +30,10 @@ class Game(Observer):
         self.font = pygame.font.SysFont(None, FONT_SIZE_HUD)
         self.mid_font = pygame.font.SysFont(None, FONT_SIZE_MENU)
         self.big_font = pygame.font.SysFont(None, FONT_SIZE_TITLE)
-
         self.input = InputHandler()
         self.running = True
         self.state = None
-        self.new_game()
+        self.new_game(record=False)   # O nível por trás do overlay de menu não é guardado
         self.change_state(MenuState())
 
     # --- FSM do jogo ---
@@ -43,7 +44,7 @@ class Game(Observer):
         self.state.enter(self)
 
     # --- (re)comecar um nivel ---
-    def new_game(self):
+    def new_game(self, record=True):
         self.slingshot = Slingshot(SLINGSHOT_X, MOUNT_Y)
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
@@ -53,6 +54,8 @@ class Game(Observer):
         self.load_next()
         self.score = 0
         self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
+        if record:
+            save_level(self.enemies, self.colliders, self.shot_queue)
         self.physics = World(self.colliders, self.enemies)
         self.settle_timer = 0.0
 
