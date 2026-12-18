@@ -11,6 +11,7 @@ from collision import circle_hits_box
 from slingshot import Slingshot
 from level import create_level
 from level_recorder import save_level
+from level_loader import load_level
 from physics import World
 from projectile import ProjectileTypeFactory
 from input_handler import InputHandler
@@ -31,6 +32,7 @@ class Game(Observer):
         self.mid_font = pygame.font.SysFont(None, FONT_SIZE_MENU)
         self.big_font = pygame.font.SysFont(None, FONT_SIZE_TITLE)
         self.input = InputHandler()
+        self.level_path = None   # None = nivel aleatorio; senao, ficheiro JSON a carregar
         self.running = True
         self.state = None
         self.new_game(record=False)   # O nível por trás do overlay de menu não é guardado
@@ -49,13 +51,21 @@ class Game(Observer):
         self.hud = HUD(self.font)
         self.slingshot.add_observer(self.hud)
         self.slingshot.add_observer(self)
-        # self.shot_queue = list(SHOT_QUEUE)
-        self.shot_queue = self.create_queue()
+
+        if self.level_path:
+            try:
+                self.enemies, self.colliders, self.shot_queue = load_level(self.level_path)
+            except (OSError, ValueError, KeyError) as err:
+                print(f"Nao foi possivel carregar {self.level_path}: {err}")
+                self.level_path = None          # volta ao modo aleatorio
+        if not self.level_path:
+            self.shot_queue = self.create_queue()
+            self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
+            if record:
+                save_level(self.enemies, self.colliders, self.shot_queue)
+
         self.load_next()
         self.score = 0
-        self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
-        if record:
-            save_level(self.enemies, self.colliders, self.shot_queue)
         self.physics = World(self.colliders, self.enemies)
         self.settle_timer = 0.0
 

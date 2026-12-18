@@ -7,15 +7,10 @@ fila de quadrados: {"code": "SHOT_QUEUE", "shots": [normal, heavy, boost, small]
 import json
 import os
 from datetime import datetime
-from settings import ENEMY_TYPES
+from settings import ENEMY_TYPES, OBSTACLE_CODE, ENEMY_CODE, SHOT_QUEUE_CODE
 
 LEVELS_DIR = "levels"
 FORMAT_VERSION = 1
-
-# Tipos de objectos no bytecode
-OBSTACLE_CODE = "OBSTACLE"
-ENEMY_CODE = "ENEMY"
-S_QUEUE_CODE = "SHOT_QUEUE"
 
 
 def _enemy_type_name(enemy_type):
@@ -46,7 +41,7 @@ def level_to_bytecode(enemies, colliders, shot_queue):
             "type": _enemy_type_name(enemy.type),
         })
 
-    instructions.append({"code": S_QUEUE_CODE, "shots": list(shot_queue)})
+    instructions.append({"code": SHOT_QUEUE_CODE, "shots": list(shot_queue)})
 
     return {"version": FORMAT_VERSION, "instructions": instructions}
 

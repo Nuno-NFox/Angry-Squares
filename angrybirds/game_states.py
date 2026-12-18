@@ -8,7 +8,9 @@
 
 Cada estado trata dos seus eventos, do seu update e do seu desenho.
 """
+import os
 import pygame
+from level_loader import list_levels
 from settings import MAX_SHOTS, PHYSICS_STEPS, LEFT_BUTTON
 
 
@@ -30,6 +32,16 @@ class GameState:
 
 
 class MenuState(GameState):
+    def enter(self, game):
+        self.levels = list_levels()
+        if game.level_path not in self.levels:
+            game.level_path = None
+
+    def cycle_level(self, game):
+        choices = [None] + self.levels          # None = aleatorio
+        i = choices.index(game.level_path)
+        game.level_path = choices[(i + 1) % len(choices)]
+
     def start(self, game):
         game.new_game()
         game.change_state(PlayingState())
@@ -38,17 +50,22 @@ class MenuState(GameState):
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 self.start(game)
+            elif event.key == pygame.K_l:
+                self.cycle_level(game)
             elif event.key == pygame.K_ESCAPE:
                 game.running = False
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == LEFT_BUTTON:
             self.start(game)
 
     def draw(self, game):
+        name = os.path.basename(game.level_path) if game.level_path else "aleatorio"
         game.draw_scene()
         game.draw_overlay("Angry Squares", [
             "Arrasta o quadrado para tras e larga para disparar",
             f"Tens {MAX_SHOTS} tiros por nivel: acerta em todos os inimigos!",
             "",
+            f"Nivel: {name}",
+            "L: mudar o nivel", 
             "ENTER ou clique: jogar",
             "ESC: sair",
         ])

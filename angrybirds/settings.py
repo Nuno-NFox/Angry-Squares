@@ -161,3 +161,12 @@ HUD_QUEUE_SIZE = 16
 OVERLAY_TITLE_Y = 140       # menu / pausa / fim de jogo
 OVERLAY_LINES_Y = 240
 OVERLAY_LINE_HEIGHT = 38
+
+# =====================================================================
+# JSON LEVEL BYTECODE
+# =====================================================================
+
+# Tipos de objectos no bytecode
+OBSTACLE_CODE = "OBSTACLE"
+ENEMY_CODE = "ENEMY"
+SHOT_QUEUE_CODE = "SHOT_QUEUE"
