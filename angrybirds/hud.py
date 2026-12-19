@@ -34,7 +34,7 @@ class HUD(Observer):
             f"Quadrado: {label}   Forca: {force}   Angulo: {angle}",
             f"Tiros restantes: {shots_left}/{MAX_SHOTS}   Estado: {self.state_name}",
             f"Pontos: {score}   Distancia do ultimo tiro: {dist}",
-            "ESC: pausa | R: reiniciar nivel",
+            "ESC: pausa | R: reiniciar nivel | F3: fisica",
         ]
         if ptype and ptype.hint:
             lines.append(ptype.hint)

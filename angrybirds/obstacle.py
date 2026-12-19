@@ -34,6 +34,8 @@ class Obstacle:
         self.hp = material.max_hp
         self.vx = 0.0
         self.vy = 0.0
+        self.angle = 0.0       # radianos, positivo no sentido dos ponteiros
+        self.omega = 0.0       # velocidade angular
         self.alive = True
         self.mass = material.density * w * h / MASS_AREA_DIVISOR
 
@@ -45,6 +47,10 @@ class Obstacle:
     @property
     def cx(self):
         return self.x + self.w / 2
+
+    @property
+    def cy(self):
+        return self.y + self.h / 2
 
     @property
     def bottom(self):
@@ -64,12 +70,11 @@ class Obstacle:
             return True
         return False
 
-    def draw(self, screen):
-        rect = (int(self.x), int(self.y), int(self.w), int(self.h))
+    def draw(self, screen, corners):
         color = self.material.color
         if not self.static:
             # escurece conforme perde vida
             shade = DAMAGE_SHADE_MIN + (1 - DAMAGE_SHADE_MIN) * (self.hp / self.material.max_hp)
             color = tuple(int(c * shade) for c in color)
-        pygame.draw.rect(screen, color, rect)
-        pygame.draw.rect(screen, BLACK, rect, OUTLINE_WIDTH)
+        pygame.draw.polygon(screen, color, corners)
+        pygame.draw.polygon(screen, BLACK, corners, OUTLINE_WIDTH)

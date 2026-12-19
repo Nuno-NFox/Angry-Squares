@@ -1,8 +1,8 @@
 import pygame
 import random
-import json
 from settings import (WIDTH, HEIGHT, GROUND_Y, MOUNT_Y, FPS, MAX_DT, SKY, GRASS, WHITE,
                       DEBUG, DEBUG_COLOR, DEBUG_LINE_WIDTH,
+                      CENTER_COLOR, LOAD_COLOR, CONTACT_COLOR, PIVOT_COLOR,
                       SHOT_NAMES, ENEMY_POINTS, SETTLE_TIMEOUT, SLINGSHOT_X, MAX_SHOTS, SHOT_CHANCES,
                       FONT_SIZE_HUD, FONT_SIZE_MENU, FONT_SIZE_TITLE, OVERLAY_COLOR,
                       OVERLAY_TITLE_Y, OVERLAY_LINES_Y, OVERLAY_LINE_HEIGHT)
@@ -10,8 +10,8 @@ from observer import Observer
 from collision import circle_hits_box
 from slingshot import Slingshot
 from level import create_level
-from level_recorder import save_level
-from level_loader import load_level
+from level_recorder import save_level, level_to_bytecode
+from level_loader import load_level, build_level
 from physics import World
 from projectile import ProjectileTypeFactory
 from input_handler import InputHandler
@@ -33,6 +33,7 @@ class Game(Observer):
         self.big_font = pygame.font.SysFont(None, FONT_SIZE_TITLE)
         self.input = InputHandler()
         self.level_path = None   # None = nivel aleatorio; senao, ficheiro JSON a carregar
+        self.debug = DEBUG
         self.running = True
         self.state = None
         self.new_game(record=False)   # O nível por trás do overlay de menu não é guardado
@@ -47,11 +48,6 @@ class Game(Observer):
 
     # --- (re)comecar um nivel ---
     def new_game(self, record=True):
-        self.slingshot = Slingshot(SLINGSHOT_X, MOUNT_Y)
-        self.hud = HUD(self.font)
-        self.slingshot.add_observer(self.hud)
-        self.slingshot.add_observer(self)
-
         if self.level_path:
             try:
                 self.enemies, self.colliders, self.shot_queue = load_level(self.level_path)
@@ -63,6 +59,20 @@ class Game(Observer):
             self.enemies, self.colliders = create_level()   # cada collider contem um obstaculo
             if record:
                 save_level(self.enemies, self.colliders, self.shot_queue)
+
+        self.initial_level = level_to_bytecode(self.enemies, self.colliders, self.shot_queue)
+        self.start_round()
+
+    def restart_level(self):
+        """Repete a disposicao e os tiros iniciais sem gravar outro ficheiro."""
+        self.enemies, self.colliders, self.shot_queue = build_level(self.initial_level)
+        self.start_round()
+
+    def start_round(self):
+        self.slingshot = Slingshot(SLINGSHOT_X, MOUNT_Y)
+        self.hud = HUD(self.font)
+        self.slingshot.add_observer(self.hud)
+        self.slingshot.add_observer(self)
 
         self.load_next()
         self.score = 0
@@ -147,22 +157,37 @@ class Game(Observer):
         self.screen.fill(SKY)
         pygame.draw.rect(self.screen, GRASS, (0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y))
         for collider in self.colliders:   # inclui o monte da fisga
-            collider.obstacle.draw(self.screen)
+            collider.obstacle.draw(self.screen, collider.corners())
         for enemy in self.enemies:
             enemy.draw(self.screen)
         self.slingshot.draw(self.screen)
-        if DEBUG:
+        if self.debug:
             self.draw_debug()
         self.hud.draw(self.screen, self.slingshot, self.shots_left, self.score,
                       self.shot_queue)
 
     def draw_debug(self):
-        """Retangulos de colisao a vermelho (so com DEBUG = True)."""
+        """F3: caixas, centros de massa, cargas, contactos e eixos de rotacao."""
         boxes = list(self.colliders)
         if self.slingshot.projectile:
             boxes.append(self.slingshot.projectile_box)
         for box in boxes:
-            pygame.draw.rect(self.screen, DEBUG_COLOR, box.rect, DEBUG_LINE_WIDTH)
+            pygame.draw.polygon(self.screen, DEBUG_COLOR, box.corners(), DEBUG_LINE_WIDTH)
+
+        for c, balance in self.physics.balances().items():
+            o = c.obstacle
+            x, y = round(balance.x), round(o.cy)
+            end = max((round(py) for _, py, _ in balance.contacts), default=y+12)
+            for py in range(y, end, 6):
+                pygame.draw.line(self.screen, LOAD_COLOR, (x, py), (x, py+3), 2)
+            pygame.draw.circle(self.screen, LOAD_COLOR, (x, y), 5, 2)
+            pygame.draw.circle(self.screen, CENTER_COLOR, (round(o.cx), y), 3)
+            for px, py, _ in balance.contacts:
+                pygame.draw.circle(self.screen, CONTACT_COLOR, (round(px), round(py)), 3)
+            pivot = balance.pivot(o.omega)
+            if pivot:
+                point = (round(pivot[0]), round(pivot[1]))
+                pygame.draw.circle(self.screen, PIVOT_COLOR, point, 6, 2)
 
     def draw_text(self, text, font, y, color=WHITE):
         surface = font.render(text, True, color)
@@ -184,6 +209,8 @@ class Game(Observer):
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+                    self.debug = not self.debug
                 else:
                     self.state.handle_event(self, event)
             self.state.update(self, dt)

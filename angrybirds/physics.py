@@ -1,26 +1,25 @@
-"""Fisica dos obstaculos, toda feita por nos.
-NAO usa colisoes do pygame (colliderect, sprite, mask): so matematica sobre
-as caixas de colisao (AABB).
-
-O que faz:
-  - PARTIR : o quadrado causa dano (velocidade * fator do tipo de quadrado e do material);
-             sem vida, o obstaculo parte.
-  - CAIR   : um obstaculo sem apoio cai com gravidade e assenta no que estiver por baixo.
-  - EMPURRAR: se aguenta o impacto, ganha velocidade horizontal, desliza e trava com atrito;
-              ao bater noutro obstaculo reparte a velocidade (conservacao do momento).
-  - ESCORREGAR: se o centro de massa deixa de estar sobre o apoio, escorrega para fora e cai.
-  - ESMAGAR: um obstaculo rapido que toca num inimigo mata-o.
-
-Limite: SEM ROTACAO. Nada tomba nem roda; os obstaculos so deslizam e caem na vertical.
+"""Fisica dos obstaculos. Deslizam, tombam sobre um apoio e caem.
+As colisoes usam os mesmos quatro cantos que o desenho.
 """
 import math
-from collision import circle_hits_box
+from balance import distribute
+from collision import circle_hits_box, intersects
 from settings import (GRAVITY, GROUND_Y, WIDTH, DAMAGE_FACTOR, PUSH_FACTOR,
-                      FRICTION, TIP_SPEED, CRUSH_SPEED,
-                      FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR, EPS, MOVING_THRESHOLD,
+                      FRICTION, MAX_OMEGA, CONTACT_EPS, CONTACT_STEPS, CRUSH_SPEED,
+                      FALL_SAFE_SPEED, FALL_DAMAGE_FACTOR, MOVING_THRESHOLD,
                       MIN_KEEP_SPEED)
 
-STABLE, TIPPING, FALLING = "estavel", "escorrega", "cai"
+
+def height_at(points, x, bottom):
+    """Altura da face de cima ou de baixo na vertical de x."""
+    ys = []
+    for i, (x1, y1) in enumerate(points):
+        x2, y2 = points[i-1]
+        if min(x1, x2) <= x <= max(x1, x2) and abs(x2-x1) > 1e-8:
+            ys.append(y1 + (y2-y1) * (x-x1) / (x2-x1))
+    if ys:
+        return max(ys) if bottom else min(ys)
+
 
 
 class World:
@@ -29,6 +28,7 @@ class World:
         # cada collider (ObstacleCollision) contem o seu obstaculo em collider.obstacle
         self.colliders = colliders
         self.enemies = enemies
+        self.geometry = None
 
     # ------------------------------------------------------------
     # o quadrado acerta num obstaculo
@@ -50,73 +50,196 @@ class World:
         else:
             # aguentou: e empurrado (colisao inelastica) e o quadrado para
             share = proj.type.mass / (proj.type.mass + obstacle.mass)
-            obstacle.vx += proj.vx * share * PUSH_FACTOR
+            push = share * PUSH_FACTOR
+            balance = self.balances()[collider]
+            pivot = balance.pivot(proj.vx)
+            if pivot and proj.vx:
+                # Impulso em torno do apoio. Um tiro alto tem maior braco.
+                x, y = pivot
+                px = proj.x + (proj.size if proj.vx > 0 else 0)
+                py = proj.y + proj.size / 2
+                impulse = (px-x)*proj.vy - (py-y)*proj.vx
+                spin = impulse * push * obstacle.mass / self._inertia(obstacle, balance, pivot)
+                if spin * proj.vx > 0:
+                    obstacle.omega += spin
+                    push *= 0.5
+            obstacle.vx += proj.vx * push
             proj.landed = True
 
     # ------------------------------------------------------------
     # um passo de simulacao; devolve os inimigos esmagados
     # ------------------------------------------------------------
+    def _distribution(self):
+        movable = [c for c in self.colliders if not c.obstacle.static and c.obstacle.alive]
+        self.geometry = {c: c.corners() for c in self.colliders}
+        result = distribute(movable, self._supports)
+        self.geometry = None
+        return result
+
+    def balances(self):
+        return self._distribution()[0]
+
     def step(self, dt):
         crushed = []
-        movable = [c for c in self.colliders if not c.obstacle.static]
-        # de baixo para cima: o que esta por baixo assenta primeiro
-        for c in sorted(movable, key=lambda c: c.obstacle.bottom, reverse=True):
+        balances, self.above, order = self._distribution()
+        self.moved = set()
+        # As cargas descem da cobertura para a base. O movimento faz o inverso.
+        for c in reversed(order):
             if c.obstacle.alive:
-                self._step_obstacle(c, dt, crushed)
+                self._step_obstacle(c, dt, crushed, balances[c])
         self.colliders[:] = [c for c in self.colliders if c.obstacle.alive]
         return crushed
 
     def is_moving(self):
         return any(not c.obstacle.static
-                   and (abs(c.obstacle.vx) > MOVING_THRESHOLD or abs(c.obstacle.vy) > MOVING_THRESHOLD)
+                   and (abs(c.obstacle.vx) > MOVING_THRESHOLD or abs(c.obstacle.vy) > MOVING_THRESHOLD
+                        or abs(c.obstacle.omega) > 0)
                    for c in self.colliders)
 
     # ------------------------------------------------------------
     # c = a caixa (ObstacleCollision); o = o obstaculo que ela contem
     # ------------------------------------------------------------
-    def _step_obstacle(self, c, dt, crushed):
+    def _step_obstacle(self, c, dt, crushed, balance):
         o = c.obstacle
-        speed_before = math.hypot(o.vx, o.vy)
-        state, direction = self._classify(c)
-
-        if state == STABLE:
+        speed = math.hypot(o.vx, o.vy)
+        contacts = self._supports(c) if self.moved else balance.contacts
+        if contacts:
             o.vy = 0.0
             self._apply_friction(o, dt)
-        elif state == TIPPING:
-            o.vy = 0.0
-            o.vx = direction * TIP_SPEED       # escorrega do apoio
-        else:  # FALLING
-            o.vy += GRAVITY * dt
-
         if o.vx:
+            old_x = o.cx
             self._slide(c, dt)
-        if state == FALLING:
-            self._fall(c, dt)
+            balance.moment += o.mass * (o.cx - old_x)
+            contacts = self._supports(c)
 
-        speed = max(speed_before, math.hypot(o.vx, o.vy))
+        balance.contacts = contacts
+        if not contacts:
+            o.omega = 0.0
+            o.vy += GRAVITY * dt
+            speed = max(speed, o.vy)
+            if self._move(c, 0, o.vy * dt):
+                self._impact(o, o.vy)
+                o.vy = 0.0
+        else:
+            pivot = balance.pivot(o.omega)
+            if pivot:
+                speed = max(speed, self._tip(c, balance, pivot, dt))
+            else:
+                o.omega = 0.0
+
         if speed > CRUSH_SPEED:
             for e in self.enemies:
                 if e not in crushed and circle_hits_box(e.x, e.y, e.type.radius, c):
                     crushed.append(e)
 
-    def _classify(self, c):
-        """Esta apoiado, a escorregar de um apoio, ou a cair?"""
+    def _supports(self, c):
+        """Os extremos do contacto podem ser cantos da viga ou do apoio."""
+        points = self.geometry[c] if self.geometry else c.corners()
+        contacts = [(x, y, None) for x, y in points if y >= GROUND_Y - CONTACT_EPS]
+        left, right = min(points)[0], max(points)[0]
+        bottom = max(y for x, y in points)
+        for s in self.colliders:
+            if s is c or not s.obstacle.alive:
+                continue
+            other = self.geometry[s] if self.geometry else s.corners()
+            if min(y for x, y in other) > bottom + CONTACT_EPS:
+                continue
+            if min(right, max(other)[0]) - max(left, min(other)[0]) <= CONTACT_EPS:
+                continue
+            for x in sorted({p[0] for p in points + other}):
+                y = height_at(points, x, True)
+                top = height_at(other, x, False)
+                if y is not None and top is not None and abs(y-top) <= CONTACT_EPS:
+                    contacts.append((x, y, s))
+        return contacts
+
+    def _inertia(self, o, balance, pivot):
+        x, y = pivot
+        inertia = o.mass * ((o.w**2 + o.h**2)/12 + (o.cx-x)**2 + (o.cy-y)**2)
+        return inertia + sum(m*((px-x)**2 + (py-y)**2) for m, px, py in balance.loads)
+
+    def _tip(self, c, balance, pivot, dt):
+        """O peso total pode acelerar a rotacao ou contrariar um impacto."""
         o = c.obstacle
-        if o.bottom >= GROUND_Y - EPS:
-            return STABLE, 0
-        under = [s for s in self.colliders
-                 if s is not c and s.obstacle.alive
-                 and abs(s.y - o.bottom) <= EPS
-                 and c.overlap(s)[0] > EPS]
-        if not under:
-            return FALLING, 0
-        left = min(s.x for s in under)
-        right = max(s.x + s.w for s in under)
-        if o.cx < left:
-            return TIPPING, -1
-        if o.cx > right:
-            return TIPPING, +1
-        return STABLE, 0
+        x, y = pivot
+        dx, dy = o.cx - x, o.cy - y
+        torque = GRAVITY * balance.mass * (balance.x - x)
+        o.omega += torque / self._inertia(o, balance, pivot) * dt
+        o.omega = max(-MAX_OMEGA, min(o.omega, MAX_OMEGA))
+        angle = o.angle
+        turn = o.omega * dt
+        speed = abs(o.omega) * max(math.dist(pivot, pt) for pt in c.corners())
+
+        # Uma ponta que sobe pode levantar os objetos que estavam sobre ela.
+        lifted = {}
+        todo = list(self.above.get(c, ()))
+        while todo:
+            top = todo.pop()
+            if top is not c and top not in lifted:
+                lifted[top] = top.obstacle.y
+                todo.extend(self.above[top])
+
+        def rotate(fraction):
+            a = turn * fraction
+            o.angle = angle + a
+            o.move_to(x + dx*math.cos(a) - dy*math.sin(a) - o.w/2,
+                      y + dx*math.sin(a) + dy*math.cos(a) - o.h/2)
+
+            for top, old_y in lifted.items():
+                top.obstacle.y = old_y
+            if lifted:
+                rise = 0.0
+                corners = c.corners()
+                for top in self.above[c]:
+                    upper = top.corners()
+                    for px, _ in corners + upper:
+                        base = height_at(upper, px, True)
+                        roof = height_at(corners, px, False)
+                        if base is not None and roof is not None:
+                            rise = max(rise, base-roof)
+                for top, old_y in lifted.items():
+                    top.obstacle.y = old_y - rise
+
+        if self._advance(c, rotate, lifted):
+            self._impact(o, speed)
+            o.omega = 0.0
+        return speed
+
+    def _impact(self, o, speed):
+        if speed > FALL_SAFE_SPEED:
+            o.take_damage((speed - FALL_SAFE_SPEED) * FALL_DAMAGE_FACTOR)
+
+    def _blocked(self, c):
+        points = c.corners()
+        if any(x < -1e-7 or x > WIDTH + 1e-7 or y > GROUND_Y + 1e-7 for x, y in points):
+            return True
+        return any(s is not c and s.obstacle.alive and intersects(points, s.corners(), 1e-7)
+                   for s in self.colliders)
+
+    def _advance(self, c, place, lifted=()):
+        """Se bateu, procurar o ultimo ponto livre do movimento."""
+        self.moved.add(c)
+        def blocked():
+            return self._blocked(c) or any(self._blocked(top) for top in lifted)
+
+        place(1.0)
+        if not blocked():
+            return False
+        low, high = 0.0, 1.0
+        for _ in range(CONTACT_STEPS):
+            mid = (low + high) / 2
+            place(mid)
+            if blocked():
+                high = mid
+            else:
+                low = mid
+        place(low)
+        return True
+
+    def _move(self, c, dx, dy):
+        o = c.obstacle
+        x, y = o.x, o.y
+        return self._advance(c, lambda t: o.move_to(x + dx*t, y + dy*t))
 
     def _apply_friction(self, o, dt):
         decel = FRICTION * dt
@@ -127,46 +250,16 @@ class World:
 
     def _slide(self, c, dt):
         o = c.obstacle
-        o.move_to(o.x + o.vx * dt, o.y)
-        # limites do ecra
-        if o.x < 0:
-            o.move_to(0, o.y)
-            o.vx = 0.0
-        elif o.x + o.w > WIDTH:
-            o.move_to(WIDTH - o.w, o.y)
-            o.vx = 0.0
-        # bater noutro obstaculo: encosta e reparte a velocidade
+        if not self._move(c, o.vx * dt, 0):
+            return
+        points = c.corners()
         for s in self.colliders:
-            if s is c or not s.obstacle.alive:
+            other = s.obstacle
+            if s is c or not other.alive or (other.cx - o.cx) * o.vx <= 0:
                 continue
-            ox, oy = c.overlap(s)
-            if ox > EPS and oy > EPS:
-                if o.vx > 0:
-                    o.move_to(s.x - o.w, o.y)
-                else:
-                    o.move_to(s.x + s.w, o.y)
-                other = s.obstacle
-                if other.static:
-                    o.vx = 0.0
-                else:
-                    common = (o.mass * o.vx + other.mass * other.vx) / (o.mass + other.mass)
-                    o.vx = other.vx = common
-
-    def _fall(self, c, dt):
-        o = c.obstacle
-        old_bottom = o.bottom
-        o.move_to(o.x, o.y + o.vy * dt)
-        land_y = GROUND_Y if o.bottom >= GROUND_Y else None
-        for s in self.colliders:
-            if s is c or not s.obstacle.alive:
-                continue
-            if (c.overlap(s)[0] > EPS
-                    and old_bottom <= s.y + EPS and o.bottom >= s.y):
-                if land_y is None or s.y < land_y:
-                    land_y = s.y        # a primeira superficie que apanha
-        if land_y is not None:
-            impact = o.vy
-            o.move_to(o.x, land_y - o.h)
-            o.vy = 0.0
-            if impact > FALL_SAFE_SPEED:
-                o.take_damage((impact - FALL_SAFE_SPEED) * FALL_DAMAGE_FACTOR)
+            ahead = [(x + math.copysign(CONTACT_EPS, o.vx), y) for x, y in points]
+            if intersects(ahead, s.corners(), 1e-6) and not other.static:
+                common = (o.mass * o.vx + other.mass * other.vx) / (o.mass + other.mass)
+                o.vx = other.vx = common
+                return
+        o.vx = 0.0

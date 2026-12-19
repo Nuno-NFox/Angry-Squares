@@ -12,6 +12,11 @@ def load_level(path):
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
 
+    return build_level(data)
+
+
+def build_level(data):
+    """Constroi objetos novos sem alterar as instrucoes do nivel."""
     enemies, colliders, queue = [], [], []
     for ins in data["instructions"]:
         code = ins["code"]

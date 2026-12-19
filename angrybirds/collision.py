@@ -1,12 +1,13 @@
 """Colisoes feitas por nos (matematica pura).
 NAO usamos pygame.Rect.colliderect, pygame.sprite nem pygame.mask:
 o pygame so desenha. Toda a deteccao e resposta esta neste projeto."""
+import math
 from obstacle import Obstacle
 from projectile import Projectile
 
 
 class Collision:
-    """Caixa de colisao alinhada com os eixos.
+    """Caixa de colisao que acompanha a posicao e o angulo do dono.
 
     O objeto (obstaculo ou quadrado) e criado DENTRO da caixa (ver ObstacleCollision e
     ProjectileCollision), por isso o Obstacle e o Projectile nao sabem que existem
@@ -27,7 +28,7 @@ class Collision:
 
     @property
     def rect(self):
-        return (self.x, self.y, self.w, self.h)  # usado no desenho de debug
+        return (self.x, self.y, self.w, self.h)
 
     def overlap(self, other):
         """Quanto as duas caixas se sobrepoem em x e em y.
@@ -36,8 +37,22 @@ class Collision:
         oy = min(self.y + self.h, other.y + other.h) - max(self.y, other.y)
         return ox, oy
 
+    def axes(self):
+        angle = getattr(self.owner, "angle", 0.0)
+        a, b = math.cos(angle), math.sin(angle)
+        return (a, b), (-b, a)
+
+    def corners(self):
+        (a, b), _ = self.axes()
+        cx, cy = self.x + self.w / 2, self.y + self.h / 2
+        return [(cx + u*a - v*b, cy + u*b + v*a)
+                for u, v in [(-self.w/2, -self.h/2), (self.w/2, -self.h/2),
+                             (self.w/2, self.h/2), (-self.w/2, self.h/2)]]
+
     def check_collision(self, other):
-        """AABB: ha colisao se houver sobreposicao nos dois eixos."""
+        # AABB no caso normal. Para caixas inclinadas usamos os eixos de ambas.
+        if getattr(self.owner, "angle", 0) or getattr(other.owner, "angle", 0):
+            return intersects(self.corners(), other.corners())
         ox, oy = self.overlap(other)
         return ox > 0 and oy > 0
 
@@ -71,6 +86,25 @@ class ProjectileCollision(Collision):
 def circle_hits_box(cx, cy, r, box):
     """Circulo (centro cx, cy; raio r) contra uma caixa.
     Procura o ponto da caixa mais perto do centro e ve se esta dentro do raio."""
+    if getattr(box.owner, "angle", 0):
+        # Levar o centro do circulo para os eixos locais da caixa.
+        (a, b), _ = box.axes()
+        dx, dy = cx - box.owner.cx, cy - box.owner.cy
+        cx = box.owner.cx + dx*a + dy*b
+        cy = box.owner.cy - dx*b + dy*a
     nearest_x = max(box.x, min(cx, box.x + box.w))
     nearest_y = max(box.y, min(cy, box.y + box.h))
     return (cx - nearest_x) ** 2 + (cy - nearest_y) ** 2 <= r * r
+
+
+def intersects(first, second, tolerance=0.0):
+    """SAT: basta um eixo com projecoes separadas para nao haver colisao."""
+    for points in (first, second):
+        for i in (0, 1):
+            x, y = points[i]
+            dx, dy = points[i+1][0] - x, points[i+1][1] - y
+            a = [px*dx + py*dy for px, py in first]
+            b = [px*dx + py*dy for px, py in second]
+            if min(max(a), max(b)) - max(min(a), min(b)) <= tolerance * math.hypot(dx, dy):
+                return False
+    return True

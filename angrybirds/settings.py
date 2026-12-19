@@ -12,7 +12,11 @@ FPS = 60
 MAX_DT = 1 / 30             # limite do dt por frame (evita saltos se a janela for arrastada)
 LEFT_BUTTON = 1             # botao esquerdo do rato
 
-DEBUG = True                # True: desenha os retangulos de colisao a vermelho
+DEBUG = False               # F3 liga/desliga o desenho da fisica
+CENTER_COLOR = (255, 235, 0)
+LOAD_COLOR = (255, 125, 0)
+CONTACT_COLOR = (20, 230, 100)
+PIVOT_COLOR = (20, 70, 255)
 
 # --- cores ---
 SKY = (170, 215, 245)
@@ -137,7 +141,9 @@ DAMAGE_FACTOR = 0.35        # dano = velocidade do quadrado * este fator
 MIN_KEEP_SPEED = 0.2        # fracao minima da velocidade que o quadrado guarda ao partir algo
 PUSH_FACTOR = 0.4           # quanto o quadrado empurra o obstaculo que aguenta
 FRICTION = 400              # travagem de um obstaculo a deslizar (px/s^2)
-TIP_SPEED = 60              # velocidade com que um obstaculo escorrega de um apoio
+MAX_OMEGA = 5.0             # velocidade maxima ao tombar (rad/s)
+CONTACT_EPS = 0.02          # tolerancia dos contactos (px)
+CONTACT_STEPS = 12          # procura da posicao de contacto
 CRUSH_SPEED = 80            # velocidade minima de um obstaculo para esmagar um inimigo
 FALL_SAFE_SPEED = 150       # abaixo desta velocidade uma queda nao faz dano
 FALL_DAMAGE_FACTOR = 0.2    # dano da queda = (velocidade - segura) * este fator

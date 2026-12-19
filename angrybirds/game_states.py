@@ -82,7 +82,7 @@ class PlayingState(GameState):
                 game.change_state(PausedState())
                 return
             if event.key == pygame.K_r:
-                game.new_game()  # reinicia o nivel com todos os tiros
+                game.restart_level()
                 return
         game.input.handle_event(event, game.slingshot)
 
@@ -118,7 +118,10 @@ class EndState(GameState):
     def handle_event(self, game, event):
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_r):
-                game.new_game()
+                if event.key == pygame.K_r:
+                    game.restart_level()
+                else:
+                    game.new_game()
                 game.change_state(PlayingState())
             elif event.key == pygame.K_m:
                 game.change_state(MenuState())
@@ -131,7 +134,7 @@ class GameOverState(EndState):
             "Ficaste sem tiros!",
             f"Pontos: {game.score}",
             "",
-            "ENTER: jogar outra vez",
+            "R: repetir | ENTER: jogar outra vez",
             "M: menu",
         ])
 
@@ -144,6 +147,6 @@ class VictoryState(EndState):
             "Acertaste em todos os inimigos!",
             f"Pontos: {game.score}   Tiros usados: {used}/{MAX_SHOTS}",
             "",
-            "ENTER: jogar outra vez",
+            "R: repetir | ENTER: jogar outra vez",
             "M: menu",
         ])
