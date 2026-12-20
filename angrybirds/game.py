@@ -157,12 +157,12 @@ class Game(Observer):
                       self.shot_queue)
 
     def draw_debug(self):
-        """Retangulos de colisao a vermelho (so com DEBUG = True)."""
+        """Caixas de colisao a vermelho, tambem as rodadas (so com DEBUG = True)."""
         boxes = list(self.colliders)
         if self.slingshot.projectile:
             boxes.append(self.slingshot.projectile_box)
         for box in boxes:
-            pygame.draw.rect(self.screen, DEBUG_COLOR, box.rect, DEBUG_LINE_WIDTH)
+            pygame.draw.polygon(self.screen, DEBUG_COLOR, box.corners(), DEBUG_LINE_WIDTH)
 
     def draw_text(self, text, font, y, color=WHITE):
         surface = font.render(text, True, color)

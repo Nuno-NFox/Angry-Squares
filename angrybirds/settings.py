@@ -137,11 +137,17 @@ DAMAGE_FACTOR = 0.35        # dano = velocidade do quadrado * este fator
 MIN_KEEP_SPEED = 0.2        # fracao minima da velocidade que o quadrado guarda ao partir algo
 PUSH_FACTOR = 0.4           # quanto o quadrado empurra o obstaculo que aguenta
 FRICTION = 400              # travagem de um obstaculo a deslizar (px/s^2)
-TIP_SPEED = 60              # velocidade com que um obstaculo escorrega de um apoio
-CRUSH_SPEED = 80            # velocidade minima de um obstaculo para esmagar um inimigo
+CRUSH_ENERGY = 18000        # energia cinetica minima (1/2 * massa * velocidade^2) para esmagar um inimigo
 FALL_SAFE_SPEED = 150       # abaixo desta velocidade uma queda nao faz dano
 FALL_DAMAGE_FACTOR = 0.2    # dano da queda = (velocidade - segura) * este fator
 SETTLE_TIMEOUT = 4.0        # segundos maximos a esperar que tudo assente no fim
+
+# --- tombar: rotacao dos obstaculos que perdem o apoio ---
+TILT_MAX_ANGLE = 90         # graus: passado isto o obstaculo deixa de rodar e cai
+RIDER_SLIP_ANGLE = 30       # graus: a partir daqui a carga que leva em cima escorrega e cai
+SLOPE_SLIDE_SPEED = 60      # px/s: velocidade com que algo escorrega por um obstaculo inclinado
+LEVEL_SPEED = 8.0           # rad/s: velocidade com que um obstaculo a cair se endireita
+TILT_BISECT_STEPS = 12      # precisao do ponto de contacto quando um obstaculo que tomba bate em algo
 
 # =====================================================================
 # HUD E MENUS
